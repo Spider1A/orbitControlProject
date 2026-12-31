@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OrbitControl — Satellite Builder</title>
+  </head>
+  <body>
+    <header>
+      <h1>OrbitControl</h1>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="#dashboard">Dashboard</a></li>
+          <li><a href="#builder">Satellite builder</a></li>
+          <li><a href="#saved-satellites">Saved satellites</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <section id="dashboard" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading">Orbital dashboard</h2>
+        <p>Saved satellites will appear in the orbital overview.</p>
+        <div id="orbital-overview" aria-label="Orbital overview"></div>
+      </section>
+
+      <section id="builder" aria-labelledby="builder-heading">
+        <h2 id="builder-heading">Satellite builder</h2>
+        <p id="grid-instructions">Choose a component, then place it on the construction grid. Drag and drop will also be available.</p>
+
+        <aside aria-labelledby="components-heading">
+          <h3 id="components-heading">Components</h3>
+          <ul id="component-selection">
+            <li><button type="button" data-component="solar-panel">Solar panel</button></li>
+            <li><button type="button" data-component="thruster">Thruster</button></li>
+            <li><button type="button" data-component="battery">Battery</button></li>
+            <li><button type="button" data-component="antenna">Antenna</button></li>
+            <li><button type="button" data-component="camera">Camera</button></li>
+          </ul>
+        </aside>
+
+        <section aria-labelledby="grid-heading">
+          <h3 id="grid-heading">Construction grid</h3>
+          <div id="construction-grid" role="grid" aria-label="Satellite construction grid" aria-describedby="grid-instructions"></div>
+          <p id="builder-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section aria-labelledby="appearance-heading">
+          <h3 id="appearance-heading">Appearance</h3>
+          <fieldset>
+            <legend>Satellite colors</legend>
+            <p>
+              <label for="first-color">First color</label>
+              <input id="first-color" name="first-color" type="color" value="#ff0000">
+            </p>
+            <p>
+              <label for="second-color">Second color</label>
+              <input id="second-color" name="second-color" type="color" value="#0000ff">
+            </p>
+            <p>
+              <label for="color-mix">Color mix</label>
+              <input id="color-mix" name="color-mix" type="range" min="0" max="100" value="50" aria-describedby="mix-help">
+              <output id="color-mix-value" for="color-mix">50%</output>
+            </p>
+            <p id="mix-help">0% uses the first color; 100% uses the second.</p>
+            <p>Mixed color: <output id="mixed-color-value" for="first-color second-color color-mix">—</output></p>
+          </fieldset>
+          <p>
+            <label for="logo-upload">Satellite logo (PNG or JPEG, up to 250 KB)</label>
+            <input id="logo-upload" name="logo-upload" type="file" accept="image/png,image/jpeg">
+          </p>
+          <div id="logo-preview" aria-label="Logo preview"></div>
+        </section>
+
+        <section id="simulation-results" aria-labelledby="results-heading">
+          <h3 id="results-heading">Simulation results</h3>
+          <dl>
+            <dt>Total weight</dt>
+            <dd><output id="total-weight">—</output></dd>
+            <dt>Propulsion capacity</dt>
+            <dd><output id="propulsion-capacity">—</output></dd>
+            <dt>Energy production</dt>
+            <dd><output id="energy-production">—</output></dd>
+            <dt>Energy consumption</dt>
+            <dd><output id="energy-consumption">—</output></dd>
+            <dt>Stored energy capacity</dt>
+            <dd><output id="stored-energy">—</output></dd>
+            <dt>Operational status</dt>
+            <dd><output id="operational-status">—</output></dd>
+          </dl>
+          <ul id="status-reasons" aria-label="Operational status details"></ul>
+        </section>
+
+        <section aria-labelledby="save-heading">
+          <h3 id="save-heading">Save satellite</h3>
+          <p>
+            <label for="satellite-name">Satellite name</label>
+            <input id="satellite-name" name="satellite-name" type="text" required>
+          </p>
+          <button id="save-satellite" type="button">Save satellite</button>
+        </section>
+      </section>
+
+      <section id="saved-satellites" aria-labelledby="saved-heading">
+        <h2 id="saved-heading">Saved satellites</h2>
+        <p id="saved-empty-message">Saved satellites will be listed here.</p>
+        <div id="satellite-list"></div>
+      </section>
+    </main>
+  </body>
+</html>
