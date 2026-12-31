@@ -39,7 +39,7 @@
 
       <section id="builder" aria-labelledby="builder-heading">
         <h2 id="builder-heading">Satellite Builder</h2>
-        <p id="grid-instructions">Choose a component, then place it on the construction grid. Drag and drop will also be available.</p>
+        <p id="grid-instructions">Choose a component, then click or tap a grid cell to place it. Drag a component to the grid, or select a placed component to move or remove it.</p>
 
         <aside aria-labelledby="components-heading">
           <h3 id="components-heading">Components</h3>
@@ -55,6 +55,10 @@
         <section aria-labelledby="grid-heading">
           <h3 id="grid-heading">Construction grid</h3>
           <div id="construction-grid" role="grid" aria-label="Satellite construction grid" aria-describedby="grid-instructions"></div>
+          <div class="grid-actions">
+            <button id="remove-selected" type="button" disabled>Remove selected component</button>
+            <button id="clear-selection" type="button">Clear selection</button>
+          </div>
           <p id="builder-message" role="status" aria-live="polite"></p>
         </section>
 
@@ -113,6 +117,8 @@
             <dt>Operational status</dt>
             <dd><output id="operational-status">—</output></dd>
           </dl>
+          <h4>Installed components</h4>
+          <ul id="component-counts"></ul>
           <ul id="status-reasons" aria-label="Operational status details"></ul>
         </section>
 
@@ -122,7 +128,8 @@
             <label for="satellite-name">Satellite name</label>
             <input id="satellite-name" name="satellite-name" type="text" required>
           </p>
-          <button id="save-satellite" type="button">Save satellite</button>
+          <button id="save-satellite" type="button" disabled>Save satellite</button>
+          <p>Saving will be available in a later step.</p>
         </section>
       </section>
 
@@ -205,5 +212,6 @@
         </div>
       </section>
     </main>
+    <script type="module" src="ui.js"></script>
   </body>
 </html>

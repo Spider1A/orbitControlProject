@@ -397,6 +397,9 @@ main > section,
 }
 
 #component-selection button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   width: 100%;
   padding: 0.8rem 1rem;
   border: 1px solid var(--border);
@@ -404,6 +407,7 @@ main > section,
   background: #10243a;
   color: var(--text);
   text-align: left;
+  cursor: grab;
 }
 
 #component-selection button:hover,
@@ -414,8 +418,9 @@ main > section,
 }
 
 #construction-grid {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: repeat(8, minmax(0, 1fr));
   width: min(100%, 820px);
   aspect-ratio: 1;
@@ -432,9 +437,353 @@ main > section,
   box-shadow: inset 0 0 35px rgb(102 228 242 / 9%), 0 0 20px rgb(102 228 242 / 12%);
 }
 
+.grid-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  min-height: 0;
+}
+
+.grid-cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgb(102 228 242 / 13%);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  touch-action: manipulation;
+}
+
+.grid-cell:hover,
+.grid-cell.is-drop-target {
+  background: rgb(102 228 242 / 14%);
+}
+
+.grid-cell.is-core {
+  border-color: transparent;
+  background: #263d52;
+}
+
+.grid-cell.is-occupied {
+  background: rgb(39 86 122 / 28%);
+  cursor: grab;
+}
+
+.grid-cell.is-selected {
+  outline: 2px solid var(--cyan);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 15px rgb(102 228 242 / 30%);
+}
+
+.grid-cell:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Metallic links join neighboring modules into one construction. */
+.connector {
+  position: absolute;
+  z-index: 0;
+  border: 1px solid #6d8495;
+  background: linear-gradient(90deg, #344b60, #a9bac5 45%, #465e71);
+  box-shadow: 0 0 6px rgb(143 204 226 / 20%);
+  pointer-events: none;
+}
+
+.connector--north,
+.connector--south {
+  left: 40%;
+  width: 20%;
+  height: 51%;
+}
+
+.connector--north { top: 0; }
+.connector--south { bottom: 0; }
+
+.connector--east,
+.connector--west {
+  top: 40%;
+  width: 51%;
+  height: 20%;
+}
+
+.connector--east { right: 0; }
+.connector--west { left: 0; }
+
+/* One hull overlays the four fixed core cells without blocking clicks. */
+.satellite-body {
+  position: absolute;
+  z-index: 1;
+  top: 37.5%;
+  left: 37.5%;
+  width: 25%;
+  height: 25%;
+  border: 3px solid #aebec7;
+  border-radius: 12%;
+  background:
+    linear-gradient(90deg, transparent 48%, #253b4c 49% 51%, transparent 52%),
+    linear-gradient(#6f8796, #344a5d 48%, #718995 52%, #33495b);
+  box-shadow:
+    inset 0 0 0 3px #283f50,
+    inset 0 0 20px rgb(12 30 43 / 70%),
+    0 0 16px rgb(142 204 229 / 28%);
+  pointer-events: none;
+}
+
+.body-panel {
+  position: absolute;
+  top: 20%;
+  width: 25%;
+  height: 60%;
+  border: 2px solid #91aab8;
+  border-radius: 10%;
+  background:
+    radial-gradient(circle at 30% 23%, #90eddf 0 5%, transparent 7%),
+    radial-gradient(circle at 70% 23%, #78b9ee 0 5%, transparent 7%),
+    repeating-linear-gradient(0deg, #203b50 0 6px, #4a6b80 7px 9px);
+  box-shadow: inset 0 0 5px #142b3c;
+}
+
+.body-panel--left { left: 13%; }
+.body-panel--right { right: 13%; }
+
+.body-control {
+  position: absolute;
+  top: 34%;
+  left: 42%;
+  width: 16%;
+  height: 32%;
+  border: 2px solid #b5c8cf;
+  border-radius: 12%;
+  background: linear-gradient(#79dce8 0 28%, #1b4058 30% 72%, #6eb6ce 74%);
+  box-shadow: 0 0 8px rgb(102 228 242 / 35%);
+}
+
+.body-screw {
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  border: 1px solid #283f50;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0e9ea, #667f8b 65%, #1a3446);
+}
+
+.body-screw::after {
+  position: absolute;
+  top: 48%;
+  left: 20%;
+  width: 60%;
+  height: 1px;
+  background: #263d50;
+  content: "";
+}
+
+.body-screw--top-left { top: 7%; left: 7%; }
+.body-screw--top-right { top: 7%; right: 7%; }
+.body-screw--bottom-left { bottom: 7%; left: 7%; }
+.body-screw--bottom-right { bottom: 7%; right: 7%; }
+
+/* Detailed 2D module silhouettes. */
+.component-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: min(82%, 72px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+#component-selection .component-icon {
+  width: 32px;
+}
+
+#component-selection .component-icon--thruster {
+  width: 28px;
+  height: 32px;
+}
+
+.component-icon--solar-panel {
+  aspect-ratio: 1.3;
+  border: 3px solid #b7cbd4;
+  border-radius: 0.18rem;
+  background:
+    linear-gradient(90deg, rgb(145 205 241 / 75%) 1px, transparent 1px),
+    linear-gradient(rgb(145 205 241 / 65%) 1px, transparent 1px),
+    linear-gradient(135deg, #1d639e, #0b315e);
+  background-size: 11px 11px, 11px 11px, 100% 100%;
+  box-shadow: inset 0 0 0 2px #184668, 0 0 10px rgb(78 169 225 / 25%);
+}
+
+.component-icon--solar-panel::after {
+  position: absolute;
+  top: -3px;
+  left: 48%;
+  width: 4%;
+  height: calc(100% + 6px);
+  background: #9eb4c2;
+  content: "";
+}
+
+.component-icon--thruster {
+  width: min(62%, 52px);
+  height: min(72%, 60px);
+  aspect-ratio: auto;
+  border: 2px solid #aabec8;
+  background: linear-gradient(90deg, #3f5362, #c3d0d5 37%, #6f8795 70%, #344c5e);
+  clip-path: polygon(23% 5%, 77% 5%, 88% 36%, 100% 100%, 0 100%, 12% 36%);
+}
+
+.component-icon--thruster::before {
+  position: absolute;
+  top: 2%;
+  left: 18%;
+  width: 64%;
+  height: 18%;
+  border: 2px solid #d5e0e2;
+  border-radius: 35%;
+  background: #34495a;
+  content: "";
+}
+
+.component-icon--thruster::after {
+  position: absolute;
+  bottom: 7%;
+  left: 7%;
+  width: 86%;
+  height: 19%;
+  border: 2px solid #c1d0d5;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #10293b 38%, #476778 60%, #9db4bf 75%);
+  content: "";
+}
+
+.grid-cell[data-facing="north"] .component-icon--thruster { transform: rotate(180deg); }
+.grid-cell[data-facing="east"] .component-icon--thruster { transform: rotate(-90deg); }
+.grid-cell[data-facing="west"] .component-icon--thruster { transform: rotate(90deg); }
+
+.component-icon--battery {
+  width: min(70%, 60px);
+  aspect-ratio: 0.9;
+  border: 3px solid #a7b9bf;
+  border-radius: 0.3rem;
+  background:
+    radial-gradient(circle at 82% 18%, #99efba 0 4%, transparent 6%),
+    repeating-linear-gradient(0deg, transparent 0 8px, #798e96 9px 11px),
+    linear-gradient(90deg, #354e5c, #718894 47%, #364e5b);
+  box-shadow: inset 0 0 0 2px #253c49;
+}
+
+.component-icon--battery::before {
+  position: absolute;
+  top: -7px;
+  left: 26%;
+  width: 48%;
+  height: 5px;
+  border: 1px solid #b9c9cc;
+  background: #617984;
+  content: "";
+}
+
+.component-icon--battery::after {
+  position: absolute;
+  top: 20%;
+  left: 16%;
+  width: 48%;
+  height: 32%;
+  border: 1px solid #adcad0;
+  border-radius: 2px;
+  background: linear-gradient(#2d5a65, #183d4e);
+  content: "";
+}
+
+.component-icon--antenna {
+  width: min(78%, 64px);
+  background: radial-gradient(circle at 50% 37%, #d7ecf0 0 5%, transparent 7%);
+}
+
+.component-icon--antenna::before {
+  position: absolute;
+  top: 15%;
+  left: 9%;
+  width: 82%;
+  height: 45%;
+  border: 3px solid #c1d0d5;
+  border-top: 0;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(180deg, #8099a7, #d2e0e2 65%, #547184);
+  box-shadow: inset 0 -4px 5px rgb(25 58 76 / 35%);
+  content: "";
+}
+
+.component-icon--antenna::after {
+  position: absolute;
+  top: 57%;
+  left: 46%;
+  width: 8%;
+  height: 35%;
+  border: 1px solid #a6bdc7;
+  background: linear-gradient(90deg, #425d6f, #a5b9c3);
+  content: "";
+}
+
+.component-icon--camera {
+  width: min(70%, 58px);
+  border: 3px solid #adbfc6;
+  border-radius: 0.3rem;
+  background: linear-gradient(135deg, #8099a7, #334a5c 48%, #738d9a);
+  box-shadow: inset 0 0 0 2px #2b4353;
+}
+
+.component-icon--camera::before {
+  position: absolute;
+  inset: 17%;
+  border: 3px solid #bdd0d6;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #b8e3ee 0 5%, #347aa2 8% 24%, #142e49 40%, #081725 58%, #527c95 75%);
+  box-shadow: 0 0 7px rgb(84 171 218 / 35%);
+  content: "";
+}
+
+.component-icon--camera::after {
+  position: absolute;
+  top: 7%;
+  right: 9%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #dce8e7;
+  content: "";
+}
+
+.grid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.grid-actions button {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #10243a;
+  color: var(--text);
+}
+
+.grid-actions button:hover:not(:disabled) {
+  border-color: var(--cyan);
+}
+
 #builder-message {
   min-height: 1.5em;
   margin: 0.75rem 0 0;
+}
+
+#builder-message.is-error {
+  color: #ffb6a8;
 }
 
 /* Appearance and save controls */
@@ -530,34 +879,70 @@ button:disabled {
 /* Simulation result cards and saved satellites */
 #simulation-results dl {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.55rem 0;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 0;
   margin: 0;
 }
 
 #simulation-results dt,
 #simulation-results dd {
+  min-width: 0;
   margin: 0;
-  padding: 0.7rem;
   border: 1px solid var(--border);
   background: #0b2037;
+  overflow-wrap: break-word;
 }
 
 #simulation-results dt {
-  border-right: 0;
-  border-radius: 0.55rem 0 0 0.55rem;
+  padding: 0.7rem 0.8rem 0.15rem;
+  border-bottom: 0;
+  border-radius: 0.65rem 0.65rem 0 0;
   color: var(--muted);
+  hyphens: auto;
 }
 
 #simulation-results dd {
-  border-left: 0;
-  border-radius: 0 0.55rem 0.55rem 0;
+  margin-bottom: 0.7rem;
+  padding: 0.15rem 0.8rem 0.75rem;
+  border-top: 0;
+  border-radius: 0 0 0.65rem 0.65rem;
   color: var(--cyan);
   font-weight: 700;
-  text-align: right;
+  text-align: left;
+}
+
+#simulation-results dd:last-of-type {
+  margin-bottom: 0;
+}
+
+#simulation-results output {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#operational-status[data-state="operational"] {
+  color: #80e7ad;
+}
+
+#operational-status[data-state="not-operational"] {
+  color: #ff9a9a;
 }
 
 #status-reasons {
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+
+#simulation-results h4 {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--text);
+}
+
+#component-counts {
+  margin: 0;
   padding-left: 1.2rem;
   color: var(--muted);
 }
