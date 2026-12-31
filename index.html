@@ -4,28 +4,41 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>OrbitControl — Satellite Builder</title>
+    <link rel="stylesheet" href="style.css">
   </head>
   <body>
     <header>
       <h1>OrbitControl</h1>
       <nav aria-label="Main navigation">
         <ul>
-          <li><a href="#dashboard">Dashboard</a></li>
-          <li><a href="#builder">Satellite builder</a></li>
-          <li><a href="#saved-satellites">Saved satellites</a></li>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#builder">Satellite Builder</a></li>
+          <li><a href="#dashboard">Orbital Dashboard</a></li>
+          <li><a href="#saved-satellites">My Satellites</a></li>
+          <li><a href="#defense-center">Defense Center</a></li>
         </ul>
       </nav>
     </header>
 
     <main>
-      <section id="dashboard" aria-labelledby="dashboard-heading">
-        <h2 id="dashboard-heading">Orbital dashboard</h2>
-        <p>Saved satellites will appear in the orbital overview.</p>
-        <div id="orbital-overview" aria-label="Orbital overview"></div>
+      <section id="overview" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Overview</h2>
+        <p>Design satellites, review your fleet, and prepare for fictional threats.</p>
+        <dl id="fleet-summary">
+          <div>
+            <dt>Saved satellites</dt>
+            <dd><output id="fleet-count">—</output></dd>
+          </div>
+          <div>
+            <dt>Operational satellites</dt>
+            <dd><output id="operational-count">—</output></dd>
+          </div>
+        </dl>
+        <p><a href="#builder">Open the builder</a> · <a href="#dashboard">View the orbital dashboard</a></p>
       </section>
 
       <section id="builder" aria-labelledby="builder-heading">
-        <h2 id="builder-heading">Satellite builder</h2>
+        <h2 id="builder-heading">Satellite Builder</h2>
         <p id="grid-instructions">Choose a component, then place it on the construction grid. Drag and drop will also be available.</p>
 
         <aside aria-labelledby="components-heading">
@@ -43,6 +56,18 @@
           <h3 id="grid-heading">Construction grid</h3>
           <div id="construction-grid" role="grid" aria-label="Satellite construction grid" aria-describedby="grid-instructions"></div>
           <p id="builder-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section aria-labelledby="specialization-heading">
+          <h3 id="specialization-heading">Specialization</h3>
+          <label for="satellite-specialization">Satellite role</label>
+          <select id="satellite-specialization" name="satellite-specialization">
+            <option value="Communication">Communication</option>
+            <option value="Reconnaissance">Reconnaissance</option>
+            <option value="Scientific">Scientific</option>
+            <option value="Protection">Protection</option>
+            <option value="Attack">Attack</option>
+          </select>
         </section>
 
         <section aria-labelledby="appearance-heading">
@@ -101,10 +126,83 @@
         </section>
       </section>
 
+      <section id="dashboard" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading">Orbital Dashboard</h2>
+        <p>Saved satellites will appear around Earth in this 2D orbital view.</p>
+        <div class="orbital-layout">
+          <div id="orbital-overview" role="region" aria-label="Orbital view">
+            <div class="orbit-ring orbit-ring-inner" aria-hidden="true"></div>
+            <div class="orbit-ring orbit-ring-middle" aria-hidden="true"></div>
+            <div class="orbit-ring orbit-ring-outer" aria-hidden="true"></div>
+            <div id="earth" aria-hidden="true">
+              <span class="continent continent-one"></span>
+              <span class="continent continent-two"></span>
+            </div>
+            <div id="orbital-markers"></div>
+          </div>
+          <aside id="satellite-info" aria-labelledby="satellite-info-heading">
+            <h3 id="satellite-info-heading">Satellite information</h3>
+            <p id="satellite-info-empty">Select a satellite marker to see its details.</p>
+            <dl id="satellite-info-details" hidden>
+              <dt>Name</dt>
+              <dd id="selected-satellite-name"></dd>
+              <dt>Specialization</dt>
+              <dd id="selected-satellite-specialization"></dd>
+              <dt>Operational status</dt>
+              <dd id="selected-satellite-status"></dd>
+              <dt>Weight</dt>
+              <dd id="selected-satellite-weight"></dd>
+              <dt>Propulsion</dt>
+              <dd id="selected-satellite-propulsion"></dd>
+              <dt>Energy produced / consumed</dt>
+              <dd id="selected-satellite-energy"></dd>
+            </dl>
+          </aside>
+        </div>
+        <template id="satellite-marker-template">
+          <div class="satellite-orbit">
+            <button type="button" class="satellite-marker" aria-label="Satellite" aria-pressed="false"></button>
+          </div>
+        </template>
+      </section>
+
       <section id="saved-satellites" aria-labelledby="saved-heading">
-        <h2 id="saved-heading">Saved satellites</h2>
+        <h2 id="saved-heading">My Satellites</h2>
         <p id="saved-empty-message">Saved satellites will be listed here.</p>
         <div id="satellite-list"></div>
+      </section>
+
+      <section id="defense-center" aria-labelledby="defense-heading">
+        <h2 id="defense-heading">Defense Center</h2>
+        <p>Manual response planning for fictional extraterrestrial threats.</p>
+        <div class="defense-layout">
+          <section aria-labelledby="fleet-defense-heading">
+            <h3 id="fleet-defense-heading">Fleet readiness</h3>
+            <dl id="defense-totals">
+              <div><dt>Operational reconnaissance</dt><dd><output id="reconnaissance-count">—</output></dd></div>
+              <div><dt>Defense points</dt><dd><output id="defense-points">—</output></dd></div>
+              <div><dt>Attack points</dt><dd><output id="attack-points">—</output></dd></div>
+            </dl>
+          </section>
+          <section aria-labelledby="threat-heading">
+            <h3 id="threat-heading">Threat information</h3>
+            <p id="threat-status" role="status" aria-live="polite">No threat detected.</p>
+            <dl id="threat-info">
+              <dt>Threat</dt><dd><output id="threat-name">—</output></dd>
+              <dt>Impact</dt><dd><output id="threat-impact">—</output></dd>
+              <dt>Durability</dt><dd><output id="threat-durability">—</output></dd>
+            </dl>
+          </section>
+          <section aria-labelledby="response-heading">
+            <h3 id="response-heading">Manual response</h3>
+            <p>These controls will be available when the simulation is implemented.</p>
+            <div class="defense-actions">
+              <button id="scan-threats" type="button" disabled>Scan for threats</button>
+              <button id="respond-threat" type="button" disabled>Respond</button>
+            </div>
+            <p id="response-result" role="status" aria-live="polite"></p>
+          </section>
+        </div>
       </section>
     </main>
   </body>
