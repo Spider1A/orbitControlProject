@@ -2,11 +2,23 @@
 
 ## 1. Purpose and scope
 
-OrbitControl is a fictional, single-user satellite builder. A user assembles a satellite on a two-dimensional grid, customizes its appearance, saves it, and views saved satellites in an orbital dashboard. The figures and operational checks below are game rules, not real aerospace calculations.
+OrbitControl is a fictional, single-user satellite builder and defense simulator. A user assembles a satellite on a two-dimensional grid, customizes its appearance and specialization, saves it, views a fleet around Earth, and manually responds to fictional extraterrestrial threats. The figures and operational checks below are game rules, not real aerospace calculations.
 
-The future application should use plain HTML, CSS, and JavaScript. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, framework, or real orbital simulation is required. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
+The future application should use plain HTML, CSS, and JavaScript without frameworks. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, or real orbital simulation is required. **Keep the entire application in 2D**, including Earth, satellites, the builder, and threat visuals; use simple HTML and CSS shapes or flat images, not 3D rendering or perspective. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
 
-## 2. Builder
+## 2. Navigation and main sections
+
+Provide a navigation menu with exactly these five main sections, in this order:
+
+1. **Overview:** a brief fleet summary and links to the other sections.
+2. **Satellite Builder:** the existing 2D grid, component controls, appearance controls, specialization selector, simulation results, and save action.
+3. **Orbital Dashboard:** the large 2D Earth and animated satellite overview described below.
+4. **My Satellites:** the saved satellite list with edit and delete actions.
+5. **Defense Center:** the manual threat scan, fleet defense totals, and response controls.
+
+Each navigation item should lead to its section on desktop and mobile. The Overview and Orbital Dashboard may show the same fleet data in different levels of detail, but remain distinct sections.
+
+## 3. Builder
 
 - Show an 8 × 8 grid with a fixed 2 × 2 satellite core in the center. The core cannot be moved or removed.
 - Offer five draggable component types: solar panel, thruster, battery, antenna, and camera. Each occupies one empty grid cell. Users may place multiple copies of a type.
@@ -15,7 +27,21 @@ The future application should use plain HTML, CSS, and JavaScript. Keep the impl
 - Provide a simple click-to-select and click-to-place option alongside drag and drop, so the builder can also be used without dragging.
 - Show component counts and all calculated results after every valid change.
 
-## 3. Appearance
+## 4. Satellite specializations
+
+Each satellite has exactly one specialization. Provide a labeled selector in the builder and save the selected value with that satellite. Default a new satellite to **Communication**. Changing specialization does not alter component placement, weight, energy, propulsion, or the existing operational check.
+
+| Specialization | Fictional fleet role |
+| --- | --- |
+| Communication | No threat scan, defense, or attack points. |
+| Reconnaissance | Enables manual threat detection when operational. |
+| Scientific | No threat scan, defense, or attack points. |
+| Protection | Provides 30 defense points when operational. |
+| Attack | Provides 40 attack points when operational. |
+
+The specialization is independent of installed components: for example, a camera is still optional for a Reconnaissance satellite. A non-operational satellite provides no threat detection or defense/attack points. Reject an unknown specialization value in new or edited input; do not silently assign it a role.
+
+## 5. Appearance
 
 - Let users choose two colors with HTML color inputs and set a mixing slider from 0% to 100%, initially 50%. Show both selected colors, the current percentage, and a mixed-color preview.
 - For each RGB channel, calculate the mix as `round((1 - p / 100) × first color + (p / 100) × second color)`, where `p` is the slider percentage. At 0% the result is the first color; at 100% it is the second color. For example, `#FF0000` mixed with `#0000FF` at 50% produces `#800080`.
@@ -23,7 +49,7 @@ The future application should use plain HTML, CSS, and JavaScript. Keep the impl
 - Let users import one logo image per satellite. Accept PNG or JPEG files up to 250 KB (256,000 bytes). Show a preview and allow the logo to be removed or replaced. Reject other formats and oversized files with a clear message.
 - Store the chosen colors, slider percentage, and logo with the saved satellite. The logo is decorative and has no simulation effect.
 
-## 4. Fictional simulation rules
+## 6. Fictional satellite simulation rules
 
 All weights, energy amounts, and propulsion values are fictional. Energy values represent points per simulation step; there is no real time or orbital physics model.
 
@@ -57,17 +83,45 @@ Production equal to consumption and propulsion equal to total weight both pass. 
 | Two panels, one thruster, one battery, and one antenna | 164 kg | 100 / 164 | 20 / 8 | Not operational: insufficient propulsion |
 | One panel, one battery, and one antenna | 132 kg | 0 / 132 | 10 / 5 | Not operational: no thruster and insufficient propulsion |
 
-## 5. Saving and orbital dashboard
+## 7. Saving and My Satellites
 
 - Let users name and save a satellite. Trim surrounding spaces; require a nonempty name. Names need not be unique. Each saved satellite has its own generated ID.
-- Persist satellites in browser `localStorage`, including name, occupied cells and component types, colors, slider percentage, and logo. Recalculate simulation results from saved components when loading rather than treating stored totals as authoritative.
-- On the first launch, when the satellite storage key does not yet exist, add two fictional example satellites with valid connected grid layouts: **Relay One** (two panels, two thrusters, one battery, one antenna, and one camera; operational) and **Scout One** (one panel, two thrusters, one battery, and one antenna; not operational because production is below consumption). Users may edit or delete either example. Once the key exists, including when its saved list is empty, do not add examples again.
-- Show saved satellites in an orbital dashboard as cards or icons arranged around a decorative Earth/orbit graphic. The orbit is illustrative; positions do not imply real trajectories or movement.
-- Each dashboard entry shows its name, visual preview, weight, energy production and consumption, propulsion capacity, and operational status.
+- Persist satellites in browser `localStorage`, including name, occupied cells and component types, colors, slider percentage, logo, and specialization. Recalculate simulation results from saved components when loading rather than treating stored totals as authoritative. For an older valid saved entry that lacks a specialization, use Communication; skip an entry with an unrecognized specialization as malformed.
+- On the first launch, when the satellite storage key does not yet exist, add two fictional example satellites with valid connected grid layouts: **Relay One** (two panels, two thrusters, one battery, one antenna, and one camera; operational; Communication) and **Scout One** (one panel, two thrusters, one battery, and one antenna; not operational because production is below consumption; Reconnaissance). Users may edit or delete either example. Once the key exists, including when its saved list is empty, do not add examples again.
+- In **My Satellites**, show each saved satellite's name, specialization, visual preview, weight, energy production and consumption, propulsion capacity, and operational status.
 - Let users open a saved satellite for editing, save the changes to that same entry, or delete it after a confirmation prompt. Provide a clear way to start a new satellite without overwriting an existing one.
-- An empty dashboard shows a message inviting the user to build a satellite.
+- An empty saved list shows a message inviting the user to build a satellite.
 
-## 6. Edge cases and feedback
+## 8. Orbital Dashboard
+
+- Make the Orbital Dashboard a prominent, large **2D** view with Earth at the center and one visible satellite marker for each saved satellite around it. Use flat artwork or CSS shapes; do not add 3D models or realistic orbital physics.
+- Animate the satellite markers gently around Earth for visual effect. Motion does not change saved positions, operational status, calculations, or defense results. Pause or remove the animation when the user requests reduced motion.
+- Keep markers distinguishable and provide an accessible text list or labels with each satellite's name, specialization, and operational status. Do not rely on color or motion alone to convey status.
+- Render each saved satellite marker as a button. Clicking, tapping, or using the keyboard to select it opens a satellite information panel beside the orbital view (below it on narrow screens). Show the selected satellite's name, specialization, operational status, weight, propulsion capacity, and energy production and consumption. Give the selected marker a visible state and an accessible name; display user-provided names with `textContent`.
+- If a selected satellite is edited, refresh its panel from the saved data. If it is deleted, clear the selection and show a prompt to select another marker. No marker is selected by default, and selection does not change any simulation result.
+- When there are no saved satellites, show Earth and an invitation to build one. On narrow screens, fit the scene within the viewport without horizontal scrolling and keep labels or the companion list readable.
+
+## 9. Defense Center and fictional threats
+
+The Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Only saved, currently operational satellites contribute to a scan or response; recalculate their status from their components each time.
+
+- Show the count of operational Reconnaissance satellites and the fleet totals: **30 defense points per operational Protection satellite** and **40 attack points per operational Attack satellite**. Communication and Scientific satellites contribute zero points.
+- A user presses **Scan for threats** to detect a threat. A scan succeeds only if at least one saved Reconnaissance satellite is operational. A failed scan shows why and does not reveal or advance a threat.
+- Successful scans reveal one threat at a time from the fixed sequence below, starting with Unknown Probe, then Raider Craft, then Alien Swarm, and repeating from the start. The next threat advances only after a successful manual scan. A new successful scan replaces any previously detected threat and clears its response result.
+
+| Threat | Impact to defend against | Durability to overcome |
+| --- | ---: | ---: |
+| Unknown Probe | 20 | 40 |
+| Raider Craft | 60 | 80 |
+| Alien Swarm | 90 | 120 |
+
+- After a successful scan, the user may press **Respond** once for that detected threat. Calculate defense and attack points from the **current** saved fleet at response time. The response succeeds only if defense points are at least the threat's impact **and** attack points are at least its durability. Show both comparisons and the outcome. Equality passes.
+- Without a detected threat, Respond is unavailable. Repeated Respond presses for the same scan must not create another result; the user must scan again to start another response. No automatic scans, random events, timers, damage, or combat animations are required.
+- The active threat, response result, and position in the threat sequence are kept only in memory. Reloading the page clears them and makes Unknown Probe the next threat. Saved satellites and their specializations remain in `localStorage`.
+
+**Example:** One operational Reconnaissance, one operational Protection, and one operational Attack satellite can detect Unknown Probe and respond with 30 defense points versus 20 impact and 40 attack points versus 40 durability: success. If the Protection satellite is non-operational, defense is 0 and the same response fails.
+
+## 10. Edge cases and feedback
 
 - Ignore a drop outside the grid or onto the core or another component. Keep the previous design intact and show an understandable message.
 - If a move would disconnect modules, leave them in their original positions and explain the connection rule.
@@ -78,19 +132,23 @@ Production equal to consumption and propulsion equal to total weight both pass. 
 - If stored data is malformed, skip the affected saved entry and show a readable error instead of breaking the builder or dashboard.
 - Display user-provided text, including satellite names and error details derived from saved data, with `textContent` rather than inserting it as HTML.
 - At slider boundaries, 0% shows exactly the first color and 100% shows exactly the second. Changing either color or the percentage updates the preview immediately.
+- If a satellite becomes non-operational or is deleted between Scan and Respond, recalculate fleet points at response time. An earlier successful detection remains visible, but that satellite cannot contribute defense or attack points while non-operational or absent.
+- Multiple operational satellites of one specialization contribute once each. Multiple thrusters or components on a single satellite do not multiply its specialization points.
+- A fleet with no operational Reconnaissance satellite cannot reveal a new threat. A fleet with no operational Protection or Attack satellite has zero points for that category and cannot defeat any listed threat.
+- An attempted scan without an operational Reconnaissance satellite leaves the current detected threat and scan position unchanged. An attempted response before detection or after a completed response leaves the prior state unchanged.
 
-## 7. Suggested beginner-friendly structure
+## 11. Suggested beginner-friendly structure
 
-- `index.html`: builder controls, results, and dashboard sections.
-- `style.css`: grid, component visuals, color preview, and dashboard layout.
-- `simulation.js`: component values, grid and component validation, color mixing, and all calculations and operational rules. Keep this independent of the page and browser storage.
-- `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites in `localStorage`.
-- `ui.js`: drag and drop, click/tap placement, form controls, screen updates, and dashboard rendering. Use `textContent` for user-provided text.
+- `index.html`: the five navigation sections, builder controls, simulation results, and Defense Center controls.
+- `style.css`: responsive layout, 2D grid, component visuals, color preview, and 2D Earth and satellite animations.
+- `simulation.js`: component values, grid and component validation, color mixing, satellite calculations, specialization validation, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
+- `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites and their specializations in `localStorage`.
+- `ui.js`: navigation, drag and drop, click/tap placement, form controls, screen updates, orbital markers, manual threat actions, and dashboard rendering. Use `textContent` for user-provided text.
 - `tests/`: unit tests for the business rules. A small JavaScript test runner is sufficient; avoid a large toolchain.
 
 Use simple JavaScript objects and arrays for component positions and saved satellites. Keep the three JavaScript files' responsibilities distinct, with business rules callable without the UI.
 
-## 8. Required unit tests
+## 12. Required unit tests
 
 Unit tests must cover every business rule, including normal cases, boundaries, and edge cases:
 
@@ -100,12 +158,17 @@ Unit tests must cover every business rule, including normal cases, boundaries, a
 - Color mixing: 0%, 50%, and 100%; rounding; and changed input colors.
 - Names and logos: blank or whitespace-only names, duplicate names with distinct IDs, accepted image types and size boundary, rejected type or oversized image, and retention of an earlier logo after a failed import.
 - Storage behavior: first-launch seeding, no reseeding after an empty saved list, loading and updating an existing satellite, deletion, malformed saved data, and unavailable or full storage. Use a storage substitute in tests so a browser is not required.
+- Specializations: all five accepted values, default Communication for a new satellite and for an older valid saved entry without a specialization, rejection of unknown values, save/edit/load round trips, and specialization changes that leave weight, energy, propulsion, and operational status unchanged.
+- Fleet roles: only saved operational Reconnaissance satellites enable scanning; only saved operational Protection and Attack satellites add their respective points; multiple satellites add points once each; Communication and Scientific add none; components do not multiply role points.
+- Threat flow: first scan, sequence order and wraparound, failed scan without operational reconnaissance not advancing or revealing a threat, replacement of an earlier threat by a new scan, response unavailable before detection, and one response per successful scan.
+- Threat outcomes: defense and attack each below, equal to, and above its threshold; one threshold passing while the other fails; no Protection or Attack satellites; fleet edits or deletion between scan and response; and session state reset on reload.
 
-Tests should assert the expected numeric values and status reasons in the worked examples above. They should run whenever the business rules change.
+Tests should assert the expected numeric values and status reasons in the worked satellite and defense examples above. They should run whenever the business rules change. Also verify the five navigation destinations, the 2D orbital view, marker selection by pointer and keyboard, panel refresh and clearing, and reduced-motion behavior during interface review; these are presentation requirements rather than simulation unit tests.
 
-## 9. Project limitations
+## 13. Project limitations
 
 - No real mass, thrust, power, battery discharge, sunlight cycle, orbit mechanics, collisions, or launch physics are simulated.
-- The orbital dashboard is a visual overview, not a live tracker.
+- The orbital dashboard is an animated 2D visual overview, not a live tracker. Its motion has no simulation effect.
+- Threats, defense, and attack are fixed fictional points. The manual response has no damage, resource cost, or persistent campaign state.
 - Data stays in one browser profile and may disappear if local storage is cleared. There is no synchronization, export, or sharing.
 - The 8 × 8 grid, fixed core, one-cell components, logo size limit, and fixed component values keep the first version small. They may be changed in a later version, but are part of this specification for the initial application.
