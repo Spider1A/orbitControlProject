@@ -6,16 +6,13 @@ OrbitControl is a fictional satellite builder and defense simulator. Its goal is
 
 OrbitControl is intended for curious beginners and space enthusiasts who want a simple, visual way to experiment with satellite designs and fleet roles. The simulation is for exploration and learning, not real aerospace design.
 
-## Planned features
+## Current interface and planned features
 
-- An interactive 2D satellite builder: drag and drop solar panels, thrusters, batteries, antennas, and cameras onto a grid. The grid and immediate visual feedback are the project's main visual strength.
-- A click or tap placement option for users who cannot drag components.
-- Two customizable colors with a mixing slider, plus an imported logo.
-- Fictional calculations for total weight, propulsion capacity, energy production and consumption, and operational status.
-- Five satellite specializations: Communication, Reconnaissance, Scientific, Protection, and Attack. Each design keeps its selected role when saved.
-- Saving, editing, and deleting satellites in the browser, with fictional examples on first launch.
-- Five navigation sections: Overview, Satellite Builder, Orbital Dashboard, My Satellites, and Defense Center.
-- A large 2D orbital dashboard with Earth at the center and gently animated saved satellites around it, designed for desktop and mobile screens.
-- A simple manual extraterrestrial threat simulation: operational Reconnaissance satellites detect threats, while operational Protection and Attack satellites provide points for a response.
+- The current interactive 2D grid supports drag and drop and click/tap placement of solar panels, thrusters, batteries, antennas, and cameras. The grid and immediate visual feedback are the project's main visual strength.
+- Planned modular construction adds square and rotatable triangular hull modules. Both add weight and use the satellite's mixed color; triangles can face four directions.
+- Planned appearance controls include two customizable colors, a mixing slider, and an imported logo.
+- The current builder calculates fictional weight, propulsion, energy, and operational status.
+- Planned features include five saved satellite specializations, browser storage, animated satellite markers in the 2D orbital dashboard, and a manual extraterrestrial threat simulation.
+- The interface has five sections: Overview, Satellite Builder, Orbital Dashboard, My Satellites, and Defense Center.
 
-The repository currently has an HTML and CSS interface scaffold. The interactive builder, storage, orbital animation, and defense simulation are planned and are not implemented yet. See [the specification](docs/specificatie.md) for the detailed rules, examples, edge cases, and limitations. The application uses plain HTML, CSS, and JavaScript without frameworks.
+The repository currently has an HTML and CSS interface and an interactive component grid. Hull modules, saving, orbital animation, and defense simulation are planned and are not implemented yet. See [the specification](docs/specificatie.md) for the detailed rules, examples, edge cases, and limitations. The application uses plain HTML, CSS, and JavaScript without frameworks.

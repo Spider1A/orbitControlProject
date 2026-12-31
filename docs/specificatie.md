@@ -21,9 +21,11 @@ Each navigation item should lead to its section on desktop and mobile. The Overv
 ## 3. Builder
 
 - Show an 8 × 8 grid with a fixed 2 × 2 satellite core in the center. The core cannot be moved or removed.
-- Offer five draggable component types: solar panel, thruster, battery, antenna, and camera. Each occupies one empty grid cell. Users may place multiple copies of a type.
+- Offer seven draggable component types: solar panel, thruster, battery, antenna, camera, square hull module, and triangular hull module. Each occupies one empty grid cell. Users may place multiple copies of a type.
 - A dropped component must be inside the grid, on an empty cell, and connected to the core through horizontally or vertically adjacent occupied cells. Reject invalid drops and explain why. Diagonal contact alone does not count.
 - Let users move an existing component to another valid cell and remove it. Reject a move or removal if it would leave any remaining component disconnected from the core.
+- Apply the same placement, movement, removal, and connection rules to both hull modules. Other components may connect through them. The triangular hull module occupies its full cell for connection checks regardless of the visible direction of its point.
+- Let users rotate a selected triangular hull module clockwise in 90-degree steps, with a visible orientation label and a control usable by click, tap, and keyboard. Its four allowed orientations are `0`, `90`, `180`, and `270` degrees. A new triangle starts at `0`; the next rotation after `270` returns to `0`. Moving a triangle keeps its orientation. The square hull module and fixed core cannot be rotated.
 - Provide a simple click-to-select and click-to-place option alongside drag and drop, so the builder can also be used without dragging.
 - Show component counts and all calculated results after every valid change.
 
@@ -46,6 +48,7 @@ The specialization is independent of installed components: for example, a camera
 - Let users choose two colors with HTML color inputs and set a mixing slider from 0% to 100%, initially 50%. Show both selected colors, the current percentage, and a mixed-color preview.
 - For each RGB channel, calculate the mix as `round((1 - p / 100) × first color + (p / 100) × second color)`, where `p` is the slider percentage. At 0% the result is the first color; at 100% it is the second color. For example, `#FF0000` mixed with `#0000FF` at 50% produces `#800080`.
 - Use the mixed color for the satellite body preview; component shapes remain identifiable through outlines or icons.
+- Render both square and triangular hull modules in the current mixed color. Updating either input color or the mixing slider updates all placed hull modules and the preview immediately; it does not change their component data or simulation values.
 - Let users import one logo image per satellite. Accept PNG or JPEG files up to 250 KB (256,000 bytes). Show a preview and allow the logo to be removed or replaced. Reject other formats and oversized files with a clear message.
 - Store the chosen colors, slider percentage, and logo with the saved satellite. The logo is decorative and has no simulation effect.
 
@@ -61,6 +64,8 @@ All weights, energy amounts, and propulsion values are fictional. Energy values 
 | Battery | 15 | 0 | 1 | 0 | 20 |
 | Antenna | 5 | 0 | 2 | 0 | 0 |
 | Camera | 8 | 0 | 2 | 0 | 0 |
+| Square hull module | 20 | 0 | 0 | 0 | 0 |
+| Triangular hull module | 10 | 0 | 0 | 0 | 0 |
 
 Calculate each result from the current component counts:
 
@@ -73,6 +78,8 @@ Calculate each result from the current component counts:
 
 Production equal to consumption and propulsion equal to total weight both pass. Calculations use placed components only and update immediately; there are no negative component counts or fractional components.
 
+Hull modules add weight but produce no energy, consume no energy, store no energy, and provide no propulsion. Rotation has no effect on weight, energy, propulsion, or operational status. The existing required components remain required; hull modules do not replace them.
+
 ### Worked examples
 
 | Configuration in addition to the core | Weight | Propulsion / total weight | Energy produced / consumed | Status |
@@ -82,11 +89,13 @@ Production equal to consumption and propulsion equal to total weight both pass. 
 | One panel, two thrusters, one battery, and one antenna | 172 kg | 200 / 172 | 10 / 11 | Not operational: insufficient energy production |
 | Two panels, one thruster, one battery, and one antenna | 164 kg | 100 / 164 | 20 / 8 | Not operational: insufficient propulsion |
 | One panel, one battery, and one antenna | 132 kg | 0 / 132 | 10 / 5 | Not operational: no thruster and insufficient propulsion |
+| Two panels, two thrusters, one battery, one antenna, and one triangular hull module | 194 kg | 200 / 194 | 20 / 11 | Operational, at any triangle orientation |
+| Two panels, two thrusters, one battery, one antenna, one triangular and one square hull module | 214 kg | 200 / 214 | 20 / 11 | Not operational: insufficient propulsion |
 
 ## 7. Saving and My Satellites
 
 - Let users name and save a satellite. Trim surrounding spaces; require a nonempty name. Names need not be unique. Each saved satellite has its own generated ID.
-- Persist satellites in browser `localStorage`, including name, occupied cells and component types, colors, slider percentage, logo, and specialization. Recalculate simulation results from saved components when loading rather than treating stored totals as authoritative. For an older valid saved entry that lacks a specialization, use Communication; skip an entry with an unrecognized specialization as malformed.
+- Persist satellites in browser `localStorage`, including name, occupied cells and component types, each triangular hull module's rotation, colors, slider percentage, logo, and specialization. Recalculate simulation results from saved components when loading rather than treating stored totals as authoritative. For an older valid saved entry that lacks a specialization, use Communication; for an older triangle without a rotation value, use `0`. Skip an entry with an unrecognized specialization or an invalid triangle rotation as malformed.
 - On the first launch, when the satellite storage key does not yet exist, add two fictional example satellites with valid connected grid layouts: **Relay One** (two panels, two thrusters, one battery, one antenna, and one camera; operational; Communication) and **Scout One** (one panel, two thrusters, one battery, and one antenna; not operational because production is below consumption; Reconnaissance). Users may edit or delete either example. Once the key exists, including when its saved list is empty, do not add examples again.
 - In **My Satellites**, show each saved satellite's name, specialization, visual preview, weight, energy production and consumption, propulsion capacity, and operational status.
 - Let users open a saved satellite for editing, save the changes to that same entry, or delete it after a confirmation prompt. Provide a clear way to start a new satellite without overwriting an existing one.
@@ -127,6 +136,8 @@ The Defense Center is a manual, session-only simulation. It does not damage sate
 - If a move would disconnect modules, leave them in their original positions and explain the connection rule.
 - A satellite with only the core has weight 100 kg, production 0, consumption 2, propulsion 0, and a non-operational status.
 - If the grid is full, users can still remove or move components, but cannot add another one until a cell is free.
+- Reject rotation values other than `0`, `90`, `180`, and `270`, and rotation attempts on the core, square hull, other component types, or an empty cell. Keep the previous design intact and show a clear reason. Rotation does not move a triangle, free its cell, or disconnect neighboring components.
+- If a move or removal of a hull module would disconnect any remaining component, reject it and leave the design intact. A triangle keeps its rotation after a valid move; removing it removes that rotation with the component.
 - If an imported logo fails validation, retain the previous logo, if any.
 - If browser storage is unavailable or full, keep the current design visible and report that it was not saved. Do not claim a save succeeded.
 - If stored data is malformed, skip the affected saved entry and show a readable error instead of breaking the builder or dashboard.
@@ -141,7 +152,7 @@ The Defense Center is a manual, session-only simulation. It does not damage sate
 
 - `index.html`: the five navigation sections, builder controls, simulation results, and Defense Center controls.
 - `style.css`: responsive layout, 2D grid, component visuals, color preview, and 2D Earth and satellite animations.
-- `simulation.js`: component values, grid and component validation, color mixing, satellite calculations, specialization validation, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
+- `simulation.js`: component values (including both hull modules), grid and component validation, triangle rotation validation, color mixing, satellite calculations, specialization validation, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
 - `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites and their specializations in `localStorage`.
 - `ui.js`: navigation, drag and drop, click/tap placement, form controls, screen updates, orbital markers, manual threat actions, and dashboard rendering. Use `textContent` for user-provided text.
 - `tests/`: unit tests for the business rules. A small JavaScript test runner is sufficient; avoid a large toolchain.
@@ -153,7 +164,10 @@ Use simple JavaScript objects and arrays for component positions and saved satel
 Unit tests must cover every business rule, including normal cases, boundaries, and edge cases:
 
 - Grid placement, moving, and removal: inside/outside bounds, empty/occupied/core cells, horizontal or vertical connection, diagonal-only contact, and moves or removals that would disconnect components.
-- Component counts and calculations: core-only satellite, each component type, repeated components, total weight, propulsion capacity versus total weight, energy production and consumption, and battery capacity.
+- Component counts and calculations: core-only satellite, each component type including both hull modules, repeated components, total weight, propulsion capacity versus total weight, energy production and consumption, and battery capacity. Check that each square adds 20 kg and each triangle adds 10 kg while all other values remain zero.
+- Structural placement and movement: square and triangle beside the core and beside another connected module, a module used as a bridge, an isolated or diagonal-only module, occupied/core/out-of-bounds cells, removal or movement that disconnects a neighbor, and valid movement that preserves a triangle's orientation.
+- Triangle rotation: default `0`, all four allowed orientations, clockwise wrap from `270` to `0`, rotation of a connected triangle without changing layout or simulation results, and rejected values or targets (including empty cell, core, square hull, and other component types) that leave the design intact.
+- Structural color and storage: both hull types use the mixed color at slider boundaries and after color changes; save/load preserves each triangle's orientation; an older triangle without rotation defaults to `0`; invalid stored rotation is rejected.
 - Operational status: each required component missing in turn, energy below/equal to/above consumption, propulsion below/equal to/above total weight, multiple simultaneous failures, and optional cameras.
 - Color mixing: 0%, 50%, and 100%; rounding; and changed input colors.
 - Names and logos: blank or whitespace-only names, duplicate names with distinct IDs, accepted image types and size boundary, rejected type or oversized image, and retention of an earlier logo after a failed import.
