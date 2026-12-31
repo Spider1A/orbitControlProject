@@ -17,13 +17,15 @@ test("component values match the fictional specification", () => {
     thruster: { weight: 20, energyProduction: 0, energyConsumption: 3, propulsionCapacity: 100, storedEnergyCapacity: 0 },
     battery: { weight: 15, energyProduction: 0, energyConsumption: 1, propulsionCapacity: 0, storedEnergyCapacity: 20 },
     antenna: { weight: 5, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 },
-    camera: { weight: 8, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 }
+    camera: { weight: 8, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 },
+    "square-hull": { weight: 20, energyProduction: 0, energyConsumption: 0, propulsionCapacity: 0, storedEnergyCapacity: 0 },
+    "triangular-hull": { weight: 10, energyProduction: 0, energyConsumption: 0, propulsionCapacity: 0, storedEnergyCapacity: 0 }
   });
 });
 
 test("an empty design has one core, zero placed parts, and every applicable failure", () => {
   assert.deepEqual(calculateSatellite([]), {
-    counts: { core: 1, "solar-panel": 0, thruster: 0, battery: 0, antenna: 0, camera: 0 },
+    counts: { core: 1, "solar-panel": 0, thruster: 0, battery: 0, antenna: 0, camera: 0, "square-hull": 0, "triangular-hull": 0 },
     totalWeight: 100,
     propulsionCapacity: 0,
     energyProduction: 0,
@@ -42,7 +44,7 @@ test("an empty design has one core, zero placed parts, and every applicable fail
 });
 
 test("each component contributes its own values and repeated parts add together", () => {
-  for (const type of ["solar-panel", "thruster", "battery", "antenna", "camera"]) {
+  for (const type of ["solar-panel", "thruster", "battery", "antenna", "camera", "square-hull", "triangular-hull"]) {
     const values = COMPONENT_VALUES[type];
     const result = calculateSatellite(placed(type));
     assert.equal(result.counts[type], 1, type);
@@ -69,7 +71,9 @@ test("all worked examples have their specified totals and outcomes", () => {
     { parts: [...operationalParts, ...placed("camera", "camera")], weight: 200, propulsion: 200, produced: 20, consumed: 15, operational: true, reasons: [] },
     { parts: placed("solar-panel", "thruster", "thruster", "battery", "antenna"), weight: 172, propulsion: 200, produced: 10, consumed: 11, operational: false, reasons: ["Insufficient energy production"] },
     { parts: placed("solar-panel", "solar-panel", "thruster", "battery", "antenna"), weight: 164, propulsion: 100, produced: 20, consumed: 8, operational: false, reasons: ["Insufficient propulsion capacity"] },
-    { parts: placed("solar-panel", "battery", "antenna"), weight: 132, propulsion: 0, produced: 10, consumed: 5, operational: false, reasons: ["Missing thruster", "Insufficient propulsion capacity"] }
+    { parts: placed("solar-panel", "battery", "antenna"), weight: 132, propulsion: 0, produced: 10, consumed: 5, operational: false, reasons: ["Missing thruster", "Insufficient propulsion capacity"] },
+    { parts: [...operationalParts, ...placed("triangular-hull")], weight: 194, propulsion: 200, produced: 20, consumed: 11, operational: true, reasons: [] },
+    { parts: [...operationalParts, ...placed("triangular-hull", "square-hull")], weight: 214, propulsion: 200, produced: 20, consumed: 11, operational: false, reasons: ["Insufficient propulsion capacity"] }
   ];
 
   for (const example of examples) {

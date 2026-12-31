@@ -5,7 +5,9 @@ export const COMPONENT_VALUES = Object.freeze({
   thruster: Object.freeze({ weight: 20, energyProduction: 0, energyConsumption: 3, propulsionCapacity: 100, storedEnergyCapacity: 0 }),
   battery: Object.freeze({ weight: 15, energyProduction: 0, energyConsumption: 1, propulsionCapacity: 0, storedEnergyCapacity: 20 }),
   antenna: Object.freeze({ weight: 5, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 }),
-  camera: Object.freeze({ weight: 8, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 })
+  camera: Object.freeze({ weight: 8, energyProduction: 0, energyConsumption: 2, propulsionCapacity: 0, storedEnergyCapacity: 0 }),
+  "square-hull": Object.freeze({ weight: 20, energyProduction: 0, energyConsumption: 0, propulsionCapacity: 0, storedEnergyCapacity: 0 }),
+  "triangular-hull": Object.freeze({ weight: 10, energyProduction: 0, energyConsumption: 0, propulsionCapacity: 0, storedEnergyCapacity: 0 })
 });
 
 // Each placed component is an object with a type, such as { type: "thruster" }.
@@ -21,7 +23,9 @@ export function countComponents(components) {
     thruster: 0,
     battery: 0,
     antenna: 0,
-    camera: 0
+    camera: 0,
+    "square-hull": 0,
+    "triangular-hull": 0
   };
 
   for (const component of components) {
@@ -82,6 +86,7 @@ export const CORE_CELLS = Object.freeze([
   Object.freeze({ row: 4, column: 3 }),
   Object.freeze({ row: 4, column: 4 })
 ]);
+export const TRIANGLE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
 
 export function isInsideGrid(row, column) {
   return Number.isInteger(row) && Number.isInteger(column) &&
@@ -100,6 +105,10 @@ function isPlacedComponentType(type) {
   return type !== "core" && Object.hasOwn(COMPONENT_VALUES, type);
 }
 
+function isValidTriangleRotation(rotation) {
+  return TRIANGLE_ROTATIONS.includes(rotation);
+}
+
 // Check a complete layout, including connection through other components.
 export function validateGridDesign(components) {
   if (!Array.isArray(components)) {
@@ -116,6 +125,10 @@ export function validateGridDesign(components) {
     }
     if (isCoreCell(component.row, component.column)) {
       return { valid: false, reason: "Design contains a component on the core" };
+    }
+    if (component.type === "triangular-hull" &&
+        component.rotation !== undefined && !isValidTriangleRotation(component.rotation)) {
+      return { valid: false, reason: "Design contains an invalid triangle rotation" };
     }
 
     const key = cellKey(component.row, component.column);
@@ -169,6 +182,10 @@ export function placeComponent(components, component) {
   if (!isPlacedComponentType(component?.type)) {
     return rejectAction(components, "Choose a valid component type");
   }
+  if (component.type === "triangular-hull" &&
+      component.rotation !== undefined && !isValidTriangleRotation(component.rotation)) {
+    return rejectAction(components, "Triangle rotation must be 0, 90, 180, or 270 degrees");
+  }
   if (!isInsideGrid(component.row, component.column)) {
     return rejectAction(components, "Choose a cell inside the 8x8 grid");
   }
@@ -179,10 +196,9 @@ export function placeComponent(components, component) {
     return rejectAction(components, "The cell is already occupied");
   }
 
-  const next = [
-    ...components.map((part) => ({ ...part })),
-    { type: component.type, row: component.row, column: component.column }
-  ];
+  const placed = { type: component.type, row: component.row, column: component.column };
+  if (component.type === "triangular-hull") placed.rotation = component.rotation ?? 0;
+  const next = [...components.map((part) => ({ ...part })), placed];
   if (!validateGridDesign(next).valid) {
     return rejectAction(components, "Placement must connect horizontally or vertically to the core");
   }
@@ -212,9 +228,9 @@ export function moveComponent(components, from, to) {
     return rejectAction(components, "The destination cell is already occupied");
   }
 
-  const next = components.map((part, index) => index === sourceIndex
-    ? { ...part, row: to.row, column: to.column }
-    : { ...part });
+  const moved = { ...components[sourceIndex], row: to.row, column: to.column };
+  if (moved.type === "triangular-hull") moved.rotation ??= 0;
+  const next = components.map((part, index) => index === sourceIndex ? moved : { ...part });
   if (!validateGridDesign(next).valid) {
     return rejectAction(components, "Move would leave a component disconnected from the core");
   }
@@ -240,5 +256,36 @@ export function removeComponent(components, cell) {
   if (!validateGridDesign(next).valid) {
     return rejectAction(components, "Removal would leave a component disconnected from the core");
   }
+  return acceptAction(next);
+}
+
+// With no angle supplied, rotate one clockwise step. An explicit angle must be valid.
+export function rotateTriangle(components, cell, angle) {
+  const current = validateGridDesign(components);
+  if (!current.valid) return rejectAction(components, current.reason);
+  if (!isInsideGrid(cell?.row, cell?.column)) {
+    return rejectAction(components, "Choose a cell inside the 8x8 grid");
+  }
+  if (isCoreCell(cell.row, cell.column)) {
+    return rejectAction(components, "The core cannot be rotated");
+  }
+  const index = components.findIndex((part) => part.row === cell.row && part.column === cell.column);
+  if (index === -1) {
+    return rejectAction(components, "No component at the selected cell");
+  }
+  if (components[index].type !== "triangular-hull") {
+    return rejectAction(components, "Only triangular hull modules can be rotated");
+  }
+
+  const nextRotation = angle === undefined
+    ? ((components[index].rotation ?? 0) + 90) % 360
+    : angle;
+  if (!isValidTriangleRotation(nextRotation)) {
+    return rejectAction(components, "Triangle rotation must be 0, 90, 180, or 270 degrees");
+  }
+
+  const next = components.map((part, partIndex) => partIndex === index
+    ? { ...part, rotation: nextRotation }
+    : { ...part });
   return acceptAction(next);
 }
