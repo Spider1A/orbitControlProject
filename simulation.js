@@ -73,3 +73,172 @@ export function calculateSatellite(components) {
     failureReasons
   };
 }
+
+// Grid coordinates use zero-based rows and columns: 0 through 7.
+export const GRID_SIZE = 8;
+export const CORE_CELLS = Object.freeze([
+  Object.freeze({ row: 3, column: 3 }),
+  Object.freeze({ row: 3, column: 4 }),
+  Object.freeze({ row: 4, column: 3 }),
+  Object.freeze({ row: 4, column: 4 })
+]);
+
+export function isInsideGrid(row, column) {
+  return Number.isInteger(row) && Number.isInteger(column) &&
+    row >= 0 && row < GRID_SIZE && column >= 0 && column < GRID_SIZE;
+}
+
+export function isCoreCell(row, column) {
+  return CORE_CELLS.some((cell) => cell.row === row && cell.column === column);
+}
+
+function cellKey(row, column) {
+  return `${row},${column}`;
+}
+
+function isPlacedComponentType(type) {
+  return type !== "core" && Object.hasOwn(COMPONENT_VALUES, type);
+}
+
+// Check a complete layout, including connection through other components.
+export function validateGridDesign(components) {
+  if (!Array.isArray(components)) {
+    return { valid: false, reason: "Design must be an array of components" };
+  }
+
+  const occupied = new Set(CORE_CELLS.map((cell) => cellKey(cell.row, cell.column)));
+  for (const component of components) {
+    if (!isPlacedComponentType(component?.type)) {
+      return { valid: false, reason: "Design contains an invalid component type" };
+    }
+    if (!isInsideGrid(component.row, component.column)) {
+      return { valid: false, reason: "Design contains a component outside the grid" };
+    }
+    if (isCoreCell(component.row, component.column)) {
+      return { valid: false, reason: "Design contains a component on the core" };
+    }
+
+    const key = cellKey(component.row, component.column);
+    if (occupied.has(key)) {
+      return { valid: false, reason: "Design contains overlapping components" };
+    }
+    occupied.add(key);
+  }
+
+  const connected = new Set(CORE_CELLS.map((cell) => cellKey(cell.row, cell.column)));
+  const queue = [...CORE_CELLS];
+  for (let index = 0; index < queue.length; index += 1) {
+    const { row, column } = queue[index];
+    const neighbors = [
+      { row: row - 1, column },
+      { row: row + 1, column },
+      { row, column: column - 1 },
+      { row, column: column + 1 }
+    ];
+    for (const neighbor of neighbors) {
+      const key = cellKey(neighbor.row, neighbor.column);
+      if (occupied.has(key) && !connected.has(key)) {
+        connected.add(key);
+        queue.push(neighbor);
+      }
+    }
+  }
+
+  if (connected.size !== occupied.size) {
+    return { valid: false, reason: "A component is disconnected from the core" };
+  }
+  return { valid: true, reason: null };
+}
+
+function rejectAction(components, reason) {
+  return { ok: false, components, reason };
+}
+
+function acceptAction(components) {
+  return { ok: true, components, reason: null };
+}
+
+function hasComponentAt(components, row, column) {
+  return components.some((component) => component.row === row && component.column === column);
+}
+
+// Actions never change the input array. A rejected action returns it unchanged.
+export function placeComponent(components, component) {
+  const current = validateGridDesign(components);
+  if (!current.valid) return rejectAction(components, current.reason);
+  if (!isPlacedComponentType(component?.type)) {
+    return rejectAction(components, "Choose a valid component type");
+  }
+  if (!isInsideGrid(component.row, component.column)) {
+    return rejectAction(components, "Choose a cell inside the 8x8 grid");
+  }
+  if (isCoreCell(component.row, component.column)) {
+    return rejectAction(components, "The core cell is already occupied");
+  }
+  if (hasComponentAt(components, component.row, component.column)) {
+    return rejectAction(components, "The cell is already occupied");
+  }
+
+  const next = [
+    ...components.map((part) => ({ ...part })),
+    { type: component.type, row: component.row, column: component.column }
+  ];
+  if (!validateGridDesign(next).valid) {
+    return rejectAction(components, "Placement must connect horizontally or vertically to the core");
+  }
+  return acceptAction(next);
+}
+
+export function moveComponent(components, from, to) {
+  const current = validateGridDesign(components);
+  if (!current.valid) return rejectAction(components, current.reason);
+  if (!isInsideGrid(from?.row, from?.column) || !isInsideGrid(to?.row, to?.column)) {
+    return rejectAction(components, "Choose source and destination cells inside the 8x8 grid");
+  }
+  if (isCoreCell(from.row, from.column)) {
+    return rejectAction(components, "The core cannot be moved");
+  }
+  const sourceIndex = components.findIndex((part) => part.row === from.row && part.column === from.column);
+  if (sourceIndex === -1) {
+    return rejectAction(components, "No component at the source cell");
+  }
+  if (from.row === to.row && from.column === to.column) {
+    return rejectAction(components, "Choose a different destination cell");
+  }
+  if (isCoreCell(to.row, to.column)) {
+    return rejectAction(components, "The core cell is already occupied");
+  }
+  if (hasComponentAt(components, to.row, to.column)) {
+    return rejectAction(components, "The destination cell is already occupied");
+  }
+
+  const next = components.map((part, index) => index === sourceIndex
+    ? { ...part, row: to.row, column: to.column }
+    : { ...part });
+  if (!validateGridDesign(next).valid) {
+    return rejectAction(components, "Move would leave a component disconnected from the core");
+  }
+  return acceptAction(next);
+}
+
+export function removeComponent(components, cell) {
+  const current = validateGridDesign(components);
+  if (!current.valid) return rejectAction(components, current.reason);
+  if (!isInsideGrid(cell?.row, cell?.column)) {
+    return rejectAction(components, "Choose a cell inside the 8x8 grid");
+  }
+  if (isCoreCell(cell.row, cell.column)) {
+    return rejectAction(components, "The core cannot be removed");
+  }
+  if (!hasComponentAt(components, cell.row, cell.column)) {
+    return rejectAction(components, "No component at the selected cell");
+  }
+
+  const next = components
+    .filter((part) => part.row !== cell.row || part.column !== cell.column)
+    .map((part) => ({ ...part }));
+  if (!validateGridDesign(next).valid) {
+    return rejectAction(components, "Removal would leave a component disconnected from the core");
+  }
+  return acceptAction(next);
+}
