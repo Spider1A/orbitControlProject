@@ -2,23 +2,35 @@ import {
   GRID_SIZE,
   isCoreCell,
   calculateSatellite,
+  mixColors,
   placeComponent,
   moveComponent,
-  removeComponent
+  removeComponent,
+  rotateTriangle
 } from "./simulation.js";
 
 const grid = document.querySelector("#construction-grid");
 const palette = document.querySelector("#component-selection");
 const message = document.querySelector("#builder-message");
 const removeButton = document.querySelector("#remove-selected");
+const rotateButton = document.querySelector("#rotate-selected");
+const orientationOutput = document.querySelector("#triangle-orientation");
 const clearButton = document.querySelector("#clear-selection");
+const firstColor = document.querySelector("#first-color");
+const secondColor = document.querySelector("#second-color");
+const colorMix = document.querySelector("#color-mix");
+const colorMixValue = document.querySelector("#color-mix-value");
+const mixedColorValue = document.querySelector("#mixed-color-value");
+const mixedColorSwatch = document.querySelector("#mixed-color-swatch");
 
 const componentNames = {
   "solar-panel": "Solar panel",
   thruster: "Thruster",
   battery: "Battery",
   antenna: "Antenna",
-  camera: "Camera"
+  camera: "Camera",
+  "square-hull": "Square Hull",
+  "triangular-hull": "Triangular Hull"
 };
 
 let components = [];
@@ -100,6 +112,10 @@ function updateSelection() {
     cell.setAttribute("aria-selected", String(Boolean(selected)));
   }
   removeButton.disabled = selectedCell === null;
+  const selectedPart = selectedCell && componentAt(selectedCell.row, selectedCell.column);
+  const triangle = selectedPart?.type === "triangular-hull" ? selectedPart : null;
+  rotateButton.disabled = !triangle;
+  orientationOutput.textContent = triangle ? `${triangle.rotation ?? 0}°` : "—";
 }
 
 function renderGrid() {
@@ -125,11 +141,18 @@ function renderGrid() {
         label = "Satellite core";
       } else if (part) {
         cell.classList.add("is-occupied");
+        if (part.type === "square-hull" || part.type === "triangular-hull") {
+          cell.classList.add("is-hull");
+        }
+        if (part.type === "triangular-hull") {
+          cell.dataset.rotation = String(part.rotation ?? 0);
+        }
         cell.dataset.facing = facingFromCore(row, column);
         addConnectors(cell, row, column);
         cell.append(makeIcon(part.type));
         cell.draggable = true;
         label = componentNames[part.type];
+        if (part.type === "triangular-hull") label += `, ${part.rotation ?? 0} degrees`;
       }
       cell.setAttribute("aria-label", `${label}, row ${row + 1}, column ${column + 1}`);
       rowElement.append(cell);
@@ -176,13 +199,13 @@ function focusCell(row, column) {
   grid.querySelector(`[data-row="${row}"][data-column="${column}"]`)?.focus();
 }
 
-function useAction(result, successMessage, focusPosition = null) {
+function useAction(result, successMessage, focusPosition = null, keepSelection = false) {
   if (!result.ok) {
     showMessage(result.reason, true);
     return;
   }
   components = result.components;
-  selectedCell = null;
+  selectedCell = keepSelection ? focusPosition : null;
   renderGrid();
   renderResults();
   showMessage(successMessage);
@@ -248,6 +271,24 @@ removeButton.addEventListener("click", () => {
   if (!selectedCell) return;
   useAction(removeComponent(components, selectedCell), "Component removed.", selectedCell);
 });
+
+rotateButton.addEventListener("click", () => {
+  if (!selectedCell) return;
+  useAction(rotateTriangle(components, selectedCell), "Triangle rotated 90°.", selectedCell, true);
+});
+
+function updateMixedColor() {
+  const percentage = Number(colorMix.value);
+  const mixedColor = mixColors(firstColor.value, secondColor.value, percentage);
+  colorMixValue.textContent = `${percentage}%`;
+  mixedColorValue.textContent = mixedColor;
+  mixedColorSwatch.style.backgroundColor = mixedColor;
+  grid.style.setProperty("--hull-color", mixedColor);
+}
+
+for (const input of [firstColor, secondColor, colorMix]) {
+  input.addEventListener("input", updateMixedColor);
+}
 
 clearButton.addEventListener("click", () => {
   selectedType = null;
@@ -333,4 +374,5 @@ for (const button of palette.querySelectorAll("button[data-component]")) {
 
 renderGrid();
 renderResults();
+updateMixedColor();
 showMessage("Choose a component to start building.");

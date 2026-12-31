@@ -39,7 +39,7 @@
 
       <section id="builder" aria-labelledby="builder-heading">
         <h2 id="builder-heading">Satellite Builder</h2>
-        <p id="grid-instructions">Choose a component, then click or tap a grid cell to place it. Drag a component to the grid, or select a placed component to move or remove it.</p>
+        <p id="grid-instructions">Choose a component, then click or tap a grid cell to place it. Drag a component to the grid. Clear the component choice to select a placed part for moving or removal; selected triangles can also be rotated.</p>
 
         <aside aria-labelledby="components-heading">
           <h3 id="components-heading">Components</h3>
@@ -49,6 +49,8 @@
             <li><button type="button" data-component="battery">Battery</button></li>
             <li><button type="button" data-component="antenna">Antenna</button></li>
             <li><button type="button" data-component="camera">Camera</button></li>
+            <li><button type="button" data-component="square-hull">Square Hull</button></li>
+            <li><button type="button" data-component="triangular-hull">Triangular Hull</button></li>
           </ul>
         </aside>
 
@@ -57,8 +59,10 @@
           <div id="construction-grid" role="grid" aria-label="Satellite construction grid" aria-describedby="grid-instructions"></div>
           <div class="grid-actions">
             <button id="remove-selected" type="button" disabled>Remove selected component</button>
+            <button id="rotate-selected" type="button" disabled>Rotate 90°</button>
             <button id="clear-selection" type="button">Clear selection</button>
           </div>
+          <p>Triangle orientation: <output id="triangle-orientation">—</output></p>
           <p id="builder-message" role="status" aria-live="polite"></p>
         </section>
 
@@ -92,7 +96,7 @@
               <output id="color-mix-value" for="color-mix">50%</output>
             </p>
             <p id="mix-help">0% uses the first color; 100% uses the second.</p>
-            <p>Mixed color: <output id="mixed-color-value" for="first-color second-color color-mix">—</output></p>
+            <p>Mixed color: <span id="mixed-color-swatch" aria-hidden="true"></span> <output id="mixed-color-value" for="first-color second-color color-mix">—</output></p>
           </fieldset>
           <p>
             <label for="logo-upload">Satellite logo (PNG or JPEG, up to 250 KB)</label>

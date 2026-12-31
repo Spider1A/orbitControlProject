@@ -88,6 +88,23 @@ export const CORE_CELLS = Object.freeze([
 ]);
 export const TRIANGLE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
 
+// Mix two HTML color input values channel by channel.
+export function mixColors(firstColor, secondColor, percentage) {
+  const hexColor = /^#[0-9a-fA-F]{6}$/;
+  if (!hexColor.test(firstColor) || !hexColor.test(secondColor) ||
+      !Number.isInteger(percentage) || percentage < 0 || percentage > 100) {
+    throw new TypeError("Choose two hex colors and a percentage from 0 to 100");
+  }
+
+  const channels = [1, 3, 5].map((start) => {
+    const first = Number.parseInt(firstColor.slice(start, start + 2), 16);
+    const second = Number.parseInt(secondColor.slice(start, start + 2), 16);
+    return Math.round(first * (1 - percentage / 100) + second * percentage / 100)
+      .toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("")}`.toUpperCase();
+}
+
 export function isInsideGrid(row, column) {
   return Number.isInteger(row) && Number.isInteger(column) &&
     row >= 0 && row < GRID_SIZE && column >= 0 && column < GRID_SIZE;

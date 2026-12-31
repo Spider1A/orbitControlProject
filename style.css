@@ -472,6 +472,11 @@ main > section,
   cursor: grab;
 }
 
+.grid-cell.is-hull {
+  border-color: rgb(190 210 220 / 25%);
+  background: color-mix(in srgb, var(--hull-color, #800080) 25%, #1b3245);
+}
+
 .grid-cell.is-selected {
   outline: 2px solid var(--cyan);
   outline-offset: -3px;
@@ -512,6 +517,19 @@ main > section,
 .connector--east { right: 0; }
 .connector--west { left: 0; }
 
+/* Wide metal joints let adjacent hull cells read as a single body. */
+.grid-cell.is-hull .connector--north,
+.grid-cell.is-hull .connector--south {
+  left: 18%;
+  width: 64%;
+}
+
+.grid-cell.is-hull .connector--east,
+.grid-cell.is-hull .connector--west {
+  top: 18%;
+  height: 64%;
+}
+
 /* One hull overlays the four fixed core cells without blocking clicks. */
 .satellite-body {
   position: absolute;
@@ -524,7 +542,8 @@ main > section,
   border-radius: 12%;
   background:
     linear-gradient(90deg, transparent 48%, #253b4c 49% 51%, transparent 52%),
-    linear-gradient(#6f8796, #344a5d 48%, #718995 52%, #33495b);
+    linear-gradient(rgb(255 255 255 / 42%), rgb(0 0 0 / 55%)),
+    var(--hull-color, #800080);
   box-shadow:
     inset 0 0 0 3px #283f50,
     inset 0 0 20px rgb(12 30 43 / 70%),
@@ -758,6 +777,80 @@ main > section,
   content: "";
 }
 
+/* Structural modules use the mixed paint beneath metallic light and seams. */
+.component-icon--square-hull,
+.component-icon--triangular-hull {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  box-sizing: border-box;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 55%), transparent 35% 65%, rgb(0 0 0 / 55%)),
+    var(--hull-color, #800080);
+  filter: drop-shadow(0 0 5px rgb(161 204 225 / 32%));
+}
+
+.component-icon--square-hull {
+  border: 3px solid #aebec7;
+  box-shadow: inset 0 0 0 3px #344c5c, inset 0 0 12px rgb(0 0 0 / 45%);
+}
+
+.component-icon--square-hull::before {
+  position: absolute;
+  inset: 18%;
+  border: 1px solid rgb(224 237 239 / 65%);
+  background: linear-gradient(135deg, rgb(255 255 255 / 15%), rgb(0 0 0 / 25%));
+  content: "";
+}
+
+.component-icon--square-hull::after {
+  position: absolute;
+  inset: 8%;
+  background:
+    radial-gradient(circle at 0 0, #dce8e7 0 4%, transparent 5%),
+    radial-gradient(circle at 100% 0, #dce8e7 0 4%, transparent 5%),
+    radial-gradient(circle at 0 100%, #dce8e7 0 4%, transparent 5%),
+    radial-gradient(circle at 100% 100%, #dce8e7 0 4%, transparent 5%);
+  content: "";
+}
+
+.component-icon--triangular-hull {
+  clip-path: polygon(50% 2%, 98% 98%, 2% 98%);
+  background:
+    linear-gradient(135deg, #d8e6e9, #607b89 35%, #c3d4d8 70%, #2d4758);
+}
+
+.component-icon--triangular-hull::before {
+  position: absolute;
+  inset: 7%;
+  clip-path: polygon(50% 3%, 97% 97%, 3% 97%);
+  background:
+    linear-gradient(130deg, rgb(255 255 255 / 48%), transparent 45%, rgb(0 0 0 / 48%)),
+    var(--hull-color, #800080);
+  content: "";
+}
+
+.component-icon--triangular-hull::after {
+  position: absolute;
+  top: 57%;
+  left: 36%;
+  width: 28%;
+  height: 15%;
+  border: 1px solid #c5d6db;
+  background: linear-gradient(#7899a9, #2c4b60);
+  content: "";
+}
+
+.grid-cell[data-rotation="90"] .component-icon--triangular-hull { transform: rotate(90deg); }
+.grid-cell[data-rotation="180"] .component-icon--triangular-hull { transform: rotate(180deg); }
+.grid-cell[data-rotation="270"] .component-icon--triangular-hull { transform: rotate(270deg); }
+
+#component-selection .component-icon--square-hull,
+#component-selection .component-icon--triangular-hull {
+  width: 32px;
+  height: 32px;
+}
+
 .grid-actions {
   display: flex;
   flex-wrap: wrap;
@@ -837,6 +930,16 @@ input[type="range"] {
 #mixed-color-value {
   color: var(--cyan);
   font-weight: 700;
+}
+
+#mixed-color-swatch {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0.3rem;
+  vertical-align: middle;
+  border: 1px solid #c6d9df;
+  border-radius: 0.2rem;
 }
 
 #logo-preview:empty {
