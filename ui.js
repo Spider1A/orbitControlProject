@@ -3,6 +3,7 @@ import {
   isCoreCell,
   calculateSatellite,
   mixColors,
+  validateLogoFile,
   placeComponent,
   moveComponent,
   removeComponent,
@@ -22,6 +23,10 @@ const colorMix = document.querySelector("#color-mix");
 const colorMixValue = document.querySelector("#color-mix-value");
 const mixedColorValue = document.querySelector("#mixed-color-value");
 const mixedColorSwatch = document.querySelector("#mixed-color-swatch");
+const logoUpload = document.querySelector("#logo-upload");
+const logoPreview = document.querySelector("#logo-preview");
+const removeLogoButton = document.querySelector("#remove-logo");
+const logoMessage = document.querySelector("#logo-message");
 
 const componentNames = {
   "solar-panel": "Solar panel",
@@ -38,6 +43,8 @@ let selectedType = null;
 let selectedCell = null;
 let dragSource = null;
 let dragTarget = null;
+let logoUrl = null;
+let logoRequestId = 0;
 
 function componentAt(row, column) {
   return components.find((part) => part.row === row && part.column === column);
@@ -53,6 +60,14 @@ function makeIcon(type) {
   icon.className = `component-icon component-icon--${type}`;
   icon.setAttribute("aria-hidden", "true");
   return icon;
+}
+
+function makeLogoImage(className, alt) {
+  const image = document.createElement("img");
+  image.className = className;
+  image.src = logoUrl;
+  image.alt = alt;
+  return image;
 }
 
 function makeSatelliteBody() {
@@ -72,7 +87,24 @@ function makeSatelliteBody() {
     detail.className = name;
     body.append(detail);
   }
+  if (logoUrl) body.append(makeLogoImage("body-logo", ""));
   return body;
+}
+
+function renderLogo() {
+  logoPreview.replaceChildren();
+  if (logoUrl) logoPreview.append(makeLogoImage("logo-preview-image", "Selected satellite logo"));
+  removeLogoButton.disabled = !logoUrl;
+  const body = grid.querySelector(".satellite-body");
+  if (body) {
+    body.querySelector(".body-logo")?.remove();
+    if (logoUrl) body.append(makeLogoImage("body-logo", ""));
+  }
+}
+
+function showLogoMessage(text, isError = false) {
+  logoMessage.textContent = text;
+  logoMessage.classList.toggle("is-error", isError);
 }
 
 function addConnectors(cell, row, column) {
@@ -289,6 +321,47 @@ function updateMixedColor() {
 for (const input of [firstColor, secondColor, colorMix]) {
   input.addEventListener("input", updateMixedColor);
 }
+
+logoUpload.addEventListener("change", () => {
+  const file = logoUpload.files?.[0];
+  if (!file) return;
+  logoUpload.value = "";
+  const requestId = ++logoRequestId;
+  const validation = validateLogoFile(file);
+  if (!validation.valid) {
+    showLogoMessage(validation.reason, true);
+    return;
+  }
+
+  const candidateUrl = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    if (requestId !== logoRequestId) {
+      URL.revokeObjectURL(candidateUrl);
+      return;
+    }
+    const previousUrl = logoUrl;
+    logoUrl = candidateUrl;
+    renderLogo();
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    showLogoMessage("Logo added. Select another image to replace it.");
+  };
+  image.onerror = () => {
+    URL.revokeObjectURL(candidateUrl);
+    if (requestId === logoRequestId) showLogoMessage("The selected file is not a valid image.", true);
+  };
+  image.src = candidateUrl;
+});
+
+removeLogoButton.addEventListener("click", () => {
+  ++logoRequestId;
+  const previousUrl = logoUrl;
+  logoUrl = null;
+  logoUpload.value = "";
+  renderLogo();
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
+  showLogoMessage("Logo removed.");
+});
 
 clearButton.addEventListener("click", () => {
   selectedType = null;

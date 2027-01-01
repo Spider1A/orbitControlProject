@@ -88,6 +88,23 @@ export const CORE_CELLS = Object.freeze([
 ]);
 export const TRIANGLE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
 
+export const MAX_LOGO_SIZE_BYTES = 256000;
+
+// A logo changes appearance only. Keep validation independent of the page.
+export function validateLogoFile(file) {
+  if (!file) return { valid: false, reason: "Choose a PNG or JPEG image" };
+  if (file.type !== "image/png" && file.type !== "image/jpeg") {
+    return { valid: false, reason: "Logo must be a PNG or JPEG image" };
+  }
+  if (!Number.isInteger(file.size) || file.size <= 0) {
+    return { valid: false, reason: "Logo image must not be empty" };
+  }
+  if (file.size > MAX_LOGO_SIZE_BYTES) {
+    return { valid: false, reason: "Logo image must be 250 KB (256,000 bytes) or smaller" };
+  }
+  return { valid: true, reason: null };
+}
+
 // Mix two HTML color input values channel by channel.
 export function mixColors(firstColor, secondColor, percentage) {
   const hexColor = /^#[0-9a-fA-F]{6}$/;

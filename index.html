@@ -100,9 +100,11 @@
           </fieldset>
           <p>
             <label for="logo-upload">Satellite logo (PNG or JPEG, up to 250 KB)</label>
-            <input id="logo-upload" name="logo-upload" type="file" accept="image/png,image/jpeg">
+            <input id="logo-upload" name="logo-upload" type="file" accept="image/png,image/jpeg" aria-describedby="logo-message">
           </p>
           <div id="logo-preview" aria-label="Logo preview"></div>
+          <button id="remove-logo" type="button" disabled>Remove logo</button>
+          <p id="logo-message" role="status" aria-live="polite"></p>
         </section>
 
         <section id="simulation-results" aria-labelledby="results-heading">

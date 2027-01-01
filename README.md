@@ -10,7 +10,7 @@ OrbitControl is intended for curious beginners and space enthusiasts who want a 
 
 - The current interactive 2D grid supports drag and drop and click/tap placement of solar panels, thrusters, batteries, antennas, cameras, square hulls, and triangular hulls. The grid and immediate visual feedback are the project's main visual strength.
 - Square and triangular hull modules support modular construction. Both add weight and use the satellite's mixed color; selected triangles can be rotated in four directions.
-- Two color inputs and a mixing slider update the hull and core preview. Logo import is planned.
+- Two color inputs and a mixing slider update the hull and core preview. Users can add, replace, or remove a PNG or JPEG logo up to 250 KB; it appears on the central body.
 - The current builder calculates fictional weight, propulsion, energy, and operational status.
 - Planned features include five saved satellite specializations, browser storage, animated satellite markers in the 2D orbital dashboard, and a manual extraterrestrial threat simulation.
 - The interface has five sections: Overview, Satellite Builder, Orbital Dashboard, My Satellites, and Defense Center.
