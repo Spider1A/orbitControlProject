@@ -9,6 +9,12 @@ import {
   removeComponent,
   rotateTriangle
 } from "./simulation.js";
+import {
+  loadSatellites,
+  saveSatellite,
+  deleteSatellite,
+  validateLogoData
+} from "./storage.js";
 
 const grid = document.querySelector("#construction-grid");
 const palette = document.querySelector("#component-selection");
@@ -27,6 +33,13 @@ const logoUpload = document.querySelector("#logo-upload");
 const logoPreview = document.querySelector("#logo-preview");
 const removeLogoButton = document.querySelector("#remove-logo");
 const logoMessage = document.querySelector("#logo-message");
+const nameInput = document.querySelector("#satellite-name");
+const specializationInput = document.querySelector("#satellite-specialization");
+const saveButton = document.querySelector("#save-satellite");
+const newButton = document.querySelector("#new-satellite");
+const storageMessage = document.querySelector("#storage-message");
+const savedList = document.querySelector("#satellite-list");
+const savedEmptyMessage = document.querySelector("#saved-empty-message");
 
 const componentNames = {
   "solar-panel": "Solar panel",
@@ -43,8 +56,17 @@ let selectedType = null;
 let selectedCell = null;
 let dragSource = null;
 let dragTarget = null;
-let logoUrl = null;
+let logoDataUrl = null;
 let logoRequestId = 0;
+let logoImportPending = false;
+let satellites = [];
+let editingId = null;
+let browserStorage;
+try {
+  browserStorage = window.localStorage;
+} catch {
+  browserStorage = null;
+}
 
 function componentAt(row, column) {
   return components.find((part) => part.row === row && part.column === column);
@@ -62,15 +84,15 @@ function makeIcon(type) {
   return icon;
 }
 
-function makeLogoImage(className, alt) {
+function makeLogoImage(className, alt, source) {
   const image = document.createElement("img");
   image.className = className;
-  image.src = logoUrl;
+  image.src = source;
   image.alt = alt;
   return image;
 }
 
-function makeSatelliteBody() {
+function makeSatelliteBody(logo = logoDataUrl) {
   const body = document.createElement("div");
   body.className = "satellite-body";
   body.setAttribute("aria-hidden", "true");
@@ -87,18 +109,18 @@ function makeSatelliteBody() {
     detail.className = name;
     body.append(detail);
   }
-  if (logoUrl) body.append(makeLogoImage("body-logo", ""));
+  if (logo) body.append(makeLogoImage("body-logo", "", logo));
   return body;
 }
 
 function renderLogo() {
   logoPreview.replaceChildren();
-  if (logoUrl) logoPreview.append(makeLogoImage("logo-preview-image", "Selected satellite logo"));
-  removeLogoButton.disabled = !logoUrl;
+  if (logoDataUrl) logoPreview.append(makeLogoImage("logo-preview-image", "Selected satellite logo", logoDataUrl));
+  removeLogoButton.disabled = !logoDataUrl;
   const body = grid.querySelector(".satellite-body");
   if (body) {
     body.querySelector(".body-logo")?.remove();
-    if (logoUrl) body.append(makeLogoImage("body-logo", ""));
+    if (logoDataUrl) body.append(makeLogoImage("body-logo", "", logoDataUrl));
   }
 }
 
@@ -327,40 +349,205 @@ logoUpload.addEventListener("change", () => {
   if (!file) return;
   logoUpload.value = "";
   const requestId = ++logoRequestId;
+  logoImportPending = false;
+  saveButton.disabled = false;
   const validation = validateLogoFile(file);
   if (!validation.valid) {
     showLogoMessage(validation.reason, true);
     return;
   }
-
-  const candidateUrl = URL.createObjectURL(file);
-  const image = new Image();
-  image.onload = () => {
-    if (requestId !== logoRequestId) {
-      URL.revokeObjectURL(candidateUrl);
+  logoImportPending = true;
+  saveButton.disabled = true;
+  showLogoMessage("Loading logo...");
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (requestId !== logoRequestId) return;
+    const data = reader.result;
+    const checked = validateLogoData(data);
+    if (!checked.valid) {
+      logoImportPending = false;
+      saveButton.disabled = false;
+      showLogoMessage(checked.reason, true);
       return;
     }
-    const previousUrl = logoUrl;
-    logoUrl = candidateUrl;
-    renderLogo();
-    if (previousUrl) URL.revokeObjectURL(previousUrl);
-    showLogoMessage("Logo added. Select another image to replace it.");
+    const image = new Image();
+    image.onload = () => {
+      if (requestId !== logoRequestId) return;
+      logoDataUrl = data;
+      logoImportPending = false;
+      saveButton.disabled = false;
+      renderLogo();
+      showLogoMessage("Logo added. Select another image to replace it.");
+    };
+    image.onerror = () => {
+      if (requestId !== logoRequestId) return;
+      logoImportPending = false;
+      saveButton.disabled = false;
+      showLogoMessage("The selected file is not a valid image.", true);
+    };
+    image.src = data;
   };
-  image.onerror = () => {
-    URL.revokeObjectURL(candidateUrl);
-    if (requestId === logoRequestId) showLogoMessage("The selected file is not a valid image.", true);
+  reader.onerror = () => {
+    if (requestId !== logoRequestId) return;
+    logoImportPending = false;
+    saveButton.disabled = false;
+    showLogoMessage("Could not read the logo image.", true);
   };
-  image.src = candidateUrl;
+  reader.readAsDataURL(file);
 });
 
 removeLogoButton.addEventListener("click", () => {
   ++logoRequestId;
-  const previousUrl = logoUrl;
-  logoUrl = null;
+  logoDataUrl = null;
+  logoImportPending = false;
+  saveButton.disabled = false;
   logoUpload.value = "";
   renderLogo();
-  if (previousUrl) URL.revokeObjectURL(previousUrl);
   showLogoMessage("Logo removed.");
+});
+
+function showStorageMessage(text, isError = false) {
+  storageMessage.textContent = text;
+  storageMessage.classList.toggle("is-error", isError);
+}
+
+function makeSavedPreview(satellite) {
+  const preview = document.createElement("div");
+  preview.className = "saved-preview";
+  preview.setAttribute("aria-hidden", "true");
+  preview.style.setProperty("--hull-color", mixColors(
+    satellite.firstColor, satellite.secondColor, satellite.mixPercentage
+  ));
+  for (let row = 0; row < GRID_SIZE; row += 1) {
+    for (let column = 0; column < GRID_SIZE; column += 1) {
+      const cell = document.createElement("span");
+      cell.className = "saved-preview-cell";
+      const part = satellite.components.find((item) => item.row === row && item.column === column);
+      if (isCoreCell(row, column)) cell.classList.add("is-core");
+      if (part) {
+        if (part.type.endsWith("-hull")) cell.classList.add("is-hull");
+        cell.dataset.facing = facingFromCore(row, column);
+        if (part.type === "triangular-hull") cell.dataset.rotation = String(part.rotation);
+        cell.append(makeIcon(part.type));
+      }
+      preview.append(cell);
+    }
+  }
+  preview.append(makeSatelliteBody(satellite.logo));
+  return preview;
+}
+
+function renderSavedSatellites() {
+  savedList.replaceChildren();
+  savedEmptyMessage.hidden = satellites.length > 0;
+  document.querySelector("#fleet-count").textContent = String(satellites.length);
+  document.querySelector("#operational-count").textContent = String(
+    satellites.filter((satellite) => calculateSatellite(satellite.components).operational).length
+  );
+
+  for (const satellite of satellites) {
+    const result = calculateSatellite(satellite.components);
+    const card = document.createElement("article");
+    const heading = document.createElement("h3");
+    heading.textContent = satellite.name;
+    card.append(heading, makeSavedPreview(satellite));
+
+    const details = document.createElement("p");
+    details.textContent = `${satellite.specialization} · ${result.operational ? "Operational" : "Not operational"}\n` +
+      `${result.totalWeight} kg · Propulsion ${result.propulsionCapacity} kg\n` +
+      `Energy ${result.energyProduction} produced / ${result.energyConsumption} consumed`;
+    card.append(details);
+
+    const actions = document.createElement("div");
+    actions.className = "saved-actions";
+    for (const [action, label] of [["edit", "Edit"], ["delete", "Delete"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.action = action;
+      button.dataset.id = satellite.id;
+      button.textContent = `${label} ${satellite.name}`;
+      actions.append(button);
+    }
+    card.append(actions);
+    savedList.append(card);
+  }
+}
+
+function showSatelliteInBuilder(satellite = null) {
+  ++logoRequestId;
+  logoImportPending = false;
+  saveButton.disabled = false;
+  editingId = satellite?.id ?? null;
+  components = satellite ? satellite.components.map((part) => ({ ...part })) : [];
+  nameInput.value = satellite?.name ?? "";
+  specializationInput.value = satellite?.specialization ?? "Communication";
+  firstColor.value = satellite?.firstColor ?? firstColor.defaultValue;
+  secondColor.value = satellite?.secondColor ?? secondColor.defaultValue;
+  colorMix.value = String(satellite?.mixPercentage ?? colorMix.defaultValue);
+  logoDataUrl = satellite?.logo ?? null;
+  logoUpload.value = "";
+  selectedType = null;
+  selectedCell = null;
+  saveButton.textContent = satellite ? "Save changes" : "Save satellite";
+  renderGrid();
+  renderResults();
+  updateMixedColor();
+  renderLogo();
+  showLogoMessage("");
+  showMessage(satellite ? `Editing ${satellite.name}.` : "New satellite ready.");
+}
+
+saveButton.addEventListener("click", () => {
+  if (logoImportPending) return;
+  const draft = {
+    name: nameInput.value,
+    components,
+    firstColor: firstColor.value,
+    secondColor: secondColor.value,
+    mixPercentage: Number(colorMix.value),
+    logo: logoDataUrl,
+    specialization: specializationInput.value
+  };
+  const result = saveSatellite(browserStorage, draft, editingId);
+  if (!result.ok) {
+    showStorageMessage(result.reason, true);
+    return;
+  }
+  satellites = result.satellites;
+  editingId = result.satellite.id;
+  saveButton.textContent = "Save changes";
+  renderSavedSatellites();
+  showStorageMessage(`${result.satellite.name} saved.`);
+});
+
+newButton.addEventListener("click", () => {
+  showSatelliteInBuilder();
+  showStorageMessage("");
+  nameInput.focus();
+});
+
+savedList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const satellite = satellites.find((item) => item.id === button.dataset.id);
+  if (!satellite) return;
+  if (button.dataset.action === "edit") {
+    showSatelliteInBuilder(satellite);
+    showStorageMessage("");
+    window.location.hash = "builder";
+    nameInput.focus();
+  } else if (button.dataset.action === "delete" &&
+      window.confirm(`Delete ${satellite.name}?`)) {
+    const result = deleteSatellite(browserStorage, satellite.id);
+    if (!result.ok) {
+      showStorageMessage(result.reason, true);
+      return;
+    }
+    satellites = result.satellites;
+    if (editingId === satellite.id) showSatelliteInBuilder();
+    renderSavedSatellites();
+    showStorageMessage(`${satellite.name} deleted.`);
+  }
 });
 
 clearButton.addEventListener("click", () => {
@@ -448,4 +635,13 @@ for (const button of palette.querySelectorAll("button[data-component]")) {
 renderGrid();
 renderResults();
 updateMixedColor();
+renderLogo();
+const loaded = loadSatellites(browserStorage);
+if (loaded.ok) {
+  satellites = loaded.satellites;
+  if (loaded.skipped) showStorageMessage(`Skipped ${loaded.skipped} invalid saved satellite(s).`, true);
+} else {
+  showStorageMessage(loaded.reason, true);
+}
+renderSavedSatellites();
 showMessage("Choose a component to start building.");

@@ -12,7 +12,8 @@ OrbitControl is intended for curious beginners and space enthusiasts who want a 
 - Square and triangular hull modules support modular construction. Both add weight and use the satellite's mixed color; selected triangles can be rotated in four directions.
 - Two color inputs and a mixing slider update the hull and core preview. Users can add, replace, or remove a PNG or JPEG logo up to 250 KB; it appears on the central body.
 - The current builder calculates fictional weight, propulsion, energy, and operational status.
-- Planned features include five saved satellite specializations, browser storage, animated satellite markers in the 2D orbital dashboard, and a manual extraterrestrial threat simulation.
+- Satellites can be named, saved in the current browser, edited, and deleted. Saved designs keep their components, colors, logos, and one of five specializations; two fictional examples appear on first launch.
+- Planned features include animated satellite markers in the 2D orbital dashboard and a manual extraterrestrial threat simulation.
 - The interface has five sections: Overview, Satellite Builder, Orbital Dashboard, My Satellites, and Defense Center.
 
-The repository currently has an HTML and CSS interface and an interactive component grid with hull modules. Saving, orbital animation, and defense simulation are planned and are not implemented yet. See [the specification](docs/specificatie.md) for the detailed rules, examples, edge cases, and limitations. The application uses plain HTML, CSS, and JavaScript without frameworks.
+The repository currently has an HTML and CSS interface, an interactive component grid with hull modules, and local satellite storage. Orbital animation and defense simulation are planned and are not implemented yet. See [the specification](docs/specificatie.md) for the detailed rules, examples, edge cases, and limitations. The application uses plain HTML, CSS, and JavaScript without frameworks.

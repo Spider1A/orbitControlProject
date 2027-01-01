@@ -134,8 +134,11 @@
             <label for="satellite-name">Satellite name</label>
             <input id="satellite-name" name="satellite-name" type="text" required>
           </p>
-          <button id="save-satellite" type="button" disabled>Save satellite</button>
-          <p>Saving will be available in a later step.</p>
+          <div class="save-actions">
+            <button id="save-satellite" type="button">Save satellite</button>
+            <button id="new-satellite" type="button">Start new satellite</button>
+          </div>
+          <p id="storage-message" role="status" aria-live="polite"></p>
         </section>
       </section>
 
@@ -181,7 +184,7 @@
 
       <section id="saved-satellites" aria-labelledby="saved-heading">
         <h2 id="saved-heading">My Satellites</h2>
-        <p id="saved-empty-message">Saved satellites will be listed here.</p>
+        <p id="saved-empty-message">No saved satellites yet. Build one to get started.</p>
         <div id="satellite-list"></div>
       </section>
 

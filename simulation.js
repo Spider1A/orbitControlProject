@@ -89,6 +89,9 @@ export const CORE_CELLS = Object.freeze([
 export const TRIANGLE_ROTATIONS = Object.freeze([0, 90, 180, 270]);
 
 export const MAX_LOGO_SIZE_BYTES = 256000;
+export const SPECIALIZATIONS = Object.freeze([
+  "Communication", "Reconnaissance", "Scientific", "Protection", "Attack"
+]);
 
 // A logo changes appearance only. Keep validation independent of the page.
 export function validateLogoFile(file) {
