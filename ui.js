@@ -147,7 +147,7 @@ function showLogoMessage(text, isError = false) {
   logoMessage.classList.toggle("is-error", isError);
 }
 
-function addConnectors(cell, row, column) {
+function addConnectors(cell, row, column, parts = components) {
   const neighbors = [
     { direction: "north", row: row - 1, column },
     { direction: "east", row, column: column + 1 },
@@ -155,7 +155,8 @@ function addConnectors(cell, row, column) {
     { direction: "west", row, column: column - 1 }
   ];
   for (const neighbor of neighbors) {
-    if (isCoreCell(neighbor.row, neighbor.column) || componentAt(neighbor.row, neighbor.column)) {
+    if (isCoreCell(neighbor.row, neighbor.column) ||
+        parts.some((part) => part.row === neighbor.row && part.column === neighbor.column)) {
       const connector = document.createElement("span");
       connector.className = `connector connector--${neighbor.direction}`;
       connector.setAttribute("aria-hidden", "true");
@@ -436,20 +437,17 @@ function makeSavedPreview(satellite) {
   preview.style.setProperty("--hull-color", mixColors(
     satellite.firstColor, satellite.secondColor, satellite.mixPercentage
   ));
-  for (let row = 0; row < GRID_SIZE; row += 1) {
-    for (let column = 0; column < GRID_SIZE; column += 1) {
-      const cell = document.createElement("span");
-      cell.className = "saved-preview-cell";
-      const part = satellite.components.find((item) => item.row === row && item.column === column);
-      if (isCoreCell(row, column)) cell.classList.add("is-core");
-      if (part) {
-        if (part.type.endsWith("-hull")) cell.classList.add("is-hull");
-        cell.dataset.facing = facingFromCore(row, column);
-        if (part.type === "triangular-hull") cell.dataset.rotation = String(part.rotation);
-        cell.append(makeIcon(part.type));
-      }
-      preview.append(cell);
-    }
+  for (const part of satellite.components) {
+    const cell = document.createElement("span");
+    cell.className = "saved-preview-cell";
+    cell.style.gridRow = String(part.row + 1);
+    cell.style.gridColumn = String(part.column + 1);
+    if (part.type.endsWith("-hull")) cell.classList.add("is-hull");
+    cell.dataset.facing = facingFromCore(part.row, part.column);
+    if (part.type === "triangular-hull") cell.dataset.rotation = String(part.rotation ?? 0);
+    addConnectors(cell, part.row, part.column, satellite.components);
+    cell.append(makeIcon(part.type));
+    preview.append(cell);
   }
   preview.append(makeSatelliteBody(satellite.logo));
   return preview;

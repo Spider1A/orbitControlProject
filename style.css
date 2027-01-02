@@ -379,27 +379,25 @@ main > section,
   position: absolute;
   top: 0;
   left: 50%;
-  width: clamp(60px, 8vw, 82px);
+  width: clamp(72px, 9vw, 96px);
   aspect-ratio: 1;
   padding: 0;
   transform: translate(-50%, -50%);
-  overflow: hidden;
-  border: 2px solid #83e2ad;
-  border-radius: 0.5rem;
-  background: #081b2d;
-  box-shadow: 0 0 12px rgb(102 228 242 / 42%);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 0 5px rgb(128 231 173 / 52%));
   cursor: pointer;
   pointer-events: auto;
 }
 
 .satellite-marker[data-state="not-operational"] {
-  border-color: #ff9a9a;
+  filter: drop-shadow(0 0 5px rgb(255 154 154 / 52%));
 }
 
 .satellite-marker .orbital-shape {
   width: 100%;
   height: 100%;
-  border: 0;
 }
 
 .satellite-marker .orbital-shape .satellite-body {
@@ -409,9 +407,13 @@ main > section,
 .satellite-marker:hover,
 .satellite-marker:focus-visible,
 .satellite-marker[aria-pressed="true"] {
+  filter: drop-shadow(0 0 8px var(--cyan));
+}
+
+.satellite-marker:focus-visible {
   outline: 2px solid var(--cyan);
-  outline-offset: 3px;
-  box-shadow: 0 0 22px rgb(102 228 242 / 75%);
+  outline-offset: 2px;
+  border-radius: 50%;
 }
 
 .sr-only {
@@ -628,13 +630,17 @@ main > section,
 
 /* Wide metal joints let adjacent hull cells read as a single body. */
 .grid-cell.is-hull .connector--north,
-.grid-cell.is-hull .connector--south {
+.grid-cell.is-hull .connector--south,
+.saved-preview-cell.is-hull .connector--north,
+.saved-preview-cell.is-hull .connector--south {
   left: 18%;
   width: 64%;
 }
 
 .grid-cell.is-hull .connector--east,
-.grid-cell.is-hull .connector--west {
+.grid-cell.is-hull .connector--west,
+.saved-preview-cell.is-hull .connector--east,
+.saved-preview-cell.is-hull .connector--west {
   top: 18%;
   height: 64%;
 }
@@ -1258,25 +1264,17 @@ button:disabled {
   grid-template-rows: repeat(8, minmax(0, 1fr));
   width: min(100%, 200px);
   aspect-ratio: 1;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #081b2d;
+  overflow: visible;
+  background: transparent;
 }
 
 .saved-preview-cell {
+  position: relative;
   display: grid;
   min-width: 0;
   min-height: 0;
   place-items: center;
-  border: 1px solid rgb(102 228 242 / 10%);
-}
-
-.saved-preview-cell.is-core {
-  background: #263d52;
-}
-
-.saved-preview-cell.is-hull {
-  background: color-mix(in srgb, var(--hull-color) 25%, #1b3245);
+  background: transparent;
 }
 
 .saved-preview .satellite-body {
@@ -1448,7 +1446,7 @@ button:disabled {
   }
 
   .satellite-marker {
-    width: 52px;
+    width: 60px;
   }
 
   .orbit-ring {
