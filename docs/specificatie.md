@@ -33,15 +33,17 @@ Each navigation item should lead to its section on desktop and mobile. The Overv
 
 Each satellite has exactly one specialization. Provide a labeled selector in the builder and save the selected value with that satellite. Default a new satellite to **Communication**. Changing specialization does not alter component placement, weight, energy, propulsion, or the existing operational check.
 
-| Specialization | Fictional fleet role |
-| --- | --- |
-| Communication | No threat scan, defense, or attack points. |
-| Reconnaissance | Enables manual threat detection when operational. |
-| Scientific | No threat scan, defense, or attack points. |
-| Protection | Provides 30 defense points when operational. |
-| Attack | Provides 40 attack points when operational. |
+**Mission readiness** is a separate result based only on the count of installed components required by the selected specialization. A satellite may be operational but not mission-ready, or mission-ready but non-operational. Neither result overrides the other. Only a **saved satellite that is both operational and mission-ready** can contribute its fleet role. Recalculate both results from its current components after loading or editing; do not store a readiness result as authoritative data. Show mission readiness and any missing mission components separately from operational status and its failure reasons.
 
-The specialization is independent of installed components: for example, a camera is still optional for a Reconnaissance satellite. A non-operational satellite provides no threat detection or defense/attack points. Reject an unknown specialization value in new or edited input; do not silently assign it a role.
+| Specialization | Mission-ready when it has at least | Fleet role when operational and mission-ready |
+| --- | --- | --- |
+| Communication | 2 antennas | Provides the fleet coordination bonus described in section 9; no base defense or attack points. |
+| Reconnaissance | 1 camera | Enables manual threat detection. |
+| Scientific | 2 cameras | Reduces enemy durability during a response as described in section 9; no base defense or attack points. |
+| Protection | 2 batteries | Provides 30 base defense points. |
+| Attack | 3 thrusters | Provides 40 base attack points. |
+
+Only placed components count toward these minimums. Extra components beyond a minimum do not multiply that satellite's fleet role. A camera remains optional for the **operational** check even when required for Reconnaissance or Scientific mission readiness; likewise, the operational check still requires only one antenna, battery, and thruster. Reject an unknown specialization value in new or edited input; do not silently assign it a role.
 
 ## 5. Appearance
 
@@ -97,6 +99,7 @@ Hull modules add weight but produce no energy, consume no energy, store no energ
 - Let users name and save a satellite. Trim surrounding spaces; require a nonempty name. Names need not be unique. Each saved satellite has its own generated ID.
 - Persist satellites in browser `localStorage`, including name, occupied cells and component types, each triangular hull module's rotation, colors, slider percentage, logo, and specialization. Recalculate simulation results from saved components when loading rather than treating stored totals as authoritative. For an older valid saved entry that lacks a specialization, use Communication; for an older triangle without a rotation value, use `0`. Skip an entry with an unrecognized specialization or an invalid triangle rotation as malformed.
 - On the first launch, when the satellite storage key does not yet exist, add two fictional example satellites with valid connected grid layouts: **Relay One** (two panels, two thrusters, one battery, one antenna, and one camera; operational; Communication) and **Scout One** (one panel, two thrusters, one battery, and one antenna; not operational because production is below consumption; Reconnaissance). Users may edit or delete either example. Once the key exists, including when its saved list is empty, do not add examples again.
+- Keep those example layouts and operational outcomes. Under the mission rules, Relay One is not Communication-ready because it has only one antenna; Scout One is not Reconnaissance-ready because it has no camera. Neither contributes a fleet role until edited to meet both checks.
 - In **My Satellites**, show each saved satellite's name, specialization, visual preview, weight, energy production and consumption, propulsion capacity, and operational status.
 - Let users open a saved satellite for editing, save the changes to that same entry, or delete it after a confirmation prompt. Provide a clear way to start a new satellite without overwriting an existing one.
 - An empty saved list shows a message inviting the user to build a satellite.
@@ -112,10 +115,12 @@ Hull modules add weight but produce no energy, consume no energy, store no energ
 
 ## 9. Defense Center and fictional threats
 
-The Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Only saved, currently operational satellites contribute to a scan or response; recalculate their status from their components each time.
+The Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Recalculate operational status and mission readiness from each saved satellite's current components for every scan and response. Unsaved designs contribute nothing.
 
-- Show the count of operational Reconnaissance satellites and the fleet totals: **30 defense points per operational Protection satellite** and **40 attack points per operational Attack satellite**. Communication and Scientific satellites contribute zero points.
-- A user presses **Scan for threats** to detect a threat. A scan succeeds only if at least one saved Reconnaissance satellite is operational. A failed scan shows why and does not reveal or advance a threat.
+- Show the count of saved, operational, mission-ready Reconnaissance satellites, the number of eligible Communication and Scientific satellites, and the fleet's defense and attack points. Each eligible Protection satellite adds **30 base defense points**; each eligible Attack satellite adds **40 base attack points**. A satellite contributes its role once regardless of extra qualifying components.
+- If at least one saved Communication satellite is operational and mission-ready, add **10 coordination points once per fleet** to each **nonzero** base defense and attack total. Apply the bonus separately to the two totals: a zero defense or attack total stays zero. Two or more eligible Communication satellites do not stack the bonus. Communication contributes no base points.
+- Each saved Scientific satellite that is operational and mission-ready reduces a detected threat's durability by **10 points for the response**. Cap the fleet's total reduction at **30** and keep effective durability at **10 or more**: `effective durability = max(10, original durability - min(30, 10 × eligible Scientific count))`. Scientific contributes no base defense or attack points. This reduction does not change the threat's listed durability, impact, scan order, or future scans.
+- A user presses **Scan for threats** to detect a threat. A scan succeeds only if at least one saved Reconnaissance satellite is both operational and mission-ready. A failed scan shows why and does not reveal or advance a threat.
 - Successful scans reveal one threat at a time from the fixed sequence below, starting with Unknown Probe, then Raider Craft, then Alien Swarm, and repeating from the start. The next threat advances only after a successful manual scan. A new successful scan replaces any previously detected threat and clears its response result.
 
 | Threat | Impact to defend against | Durability to overcome |
@@ -124,11 +129,15 @@ The Defense Center is a manual, session-only simulation. It does not damage sate
 | Raider Craft | 60 | 80 |
 | Alien Swarm | 90 | 120 |
 
-- After a successful scan, the user may press **Respond** once for that detected threat. Calculate defense and attack points from the **current** saved fleet at response time. The response succeeds only if defense points are at least the threat's impact **and** attack points are at least its durability. Show both comparisons and the outcome. Equality passes.
+- After a successful scan, the user may press **Respond** once for that detected threat. Recalculate eligible fleet roles, the coordination bonus, and scientific reduction from the **current** saved fleet at response time. The response succeeds only if final defense points are at least the threat's unchanged impact **and** final attack points are at least its effective durability. Show the base and bonus points, original and effective durability, both comparisons, and the outcome. Equality passes.
 - Without a detected threat, Respond is unavailable. Repeated Respond presses for the same scan must not create another result; the user must scan again to start another response. No automatic scans, random events, timers, damage, or combat animations are required.
 - The active threat, response result, and position in the threat sequence are kept only in memory. Reloading the page clears them and makes Unknown Probe the next threat. Saved satellites and their specializations remain in `localStorage`.
 
-**Example:** One operational Reconnaissance, one operational Protection, and one operational Attack satellite can detect Unknown Probe and respond with 30 defense points versus 20 impact and 40 attack points versus 40 durability: success. If the Protection satellite is non-operational, defense is 0 and the same response fails.
+**Mission-ready satellite examples:** Start from a connected, operational satellite with two solar panels, two thrusters, one battery, and one antenna (184 kg, 200 propulsion, 20 energy produced, 11 consumed). A Communication specialization needs one more antenna; Reconnaissance needs one camera; Scientific needs two cameras; Protection needs one more battery; Attack needs one more thruster. Each added component affects the existing weight, energy, and propulsion calculations normally. A specialization change alone can change mission readiness but never changes those calculations or operational status.
+
+**Defense examples:** One operational, mission-ready Reconnaissance, one Protection, and one Attack satellite can detect Unknown Probe and respond with 30 defense versus 20 impact and 40 attack versus 40 durability: success. If Protection has only one battery, it may remain operational but is not mission-ready, so defense is 0 and the response fails. Add one eligible Communication satellite and the same nonzero base totals become 40 defense and 50 attack; adding a second eligible Communication satellite leaves them at 40 and 50. If there is no eligible Protection satellite, Communication cannot raise defense above 0.
+
+For Raider Craft, two eligible Protection satellites give 60 base defense and one eligible Attack satellite gives 40 base attack. Three eligible Scientific satellites reduce durability from 80 to 50. Without Communication, attack 40 is short; with one eligible Communication satellite, defense becomes 70 and attack becomes 50, exactly meeting effective durability. A fourth eligible Scientific satellite does not reduce durability below 50. For Unknown Probe, three eligible Scientific satellites reduce durability from 40 to the minimum 10.
 
 ## 10. Edge cases and feedback
 
@@ -143,16 +152,18 @@ The Defense Center is a manual, session-only simulation. It does not damage sate
 - If stored data is malformed, skip the affected saved entry and show a readable error instead of breaking the builder or dashboard.
 - Display user-provided text, including satellite names and error details derived from saved data, with `textContent` rather than inserting it as HTML.
 - At slider boundaries, 0% shows exactly the first color and 100% shows exactly the second. Changing either color or the percentage updates the preview immediately.
-- If a satellite becomes non-operational or is deleted between Scan and Respond, recalculate fleet points at response time. An earlier successful detection remains visible, but that satellite cannot contribute defense or attack points while non-operational or absent.
-- Multiple operational satellites of one specialization contribute once each. Multiple thrusters or components on a single satellite do not multiply its specialization points.
-- A fleet with no operational Reconnaissance satellite cannot reveal a new threat. A fleet with no operational Protection or Attack satellite has zero points for that category and cannot defeat any listed threat.
-- An attempted scan without an operational Reconnaissance satellite leaves the current detected threat and scan position unchanged. An attempted response before detection or after a completed response leaves the prior state unchanged.
+- At one below, exactly at, and above its specialization's component minimum, report mission readiness correctly. A satellite that meets its mission minimum but fails the unchanged operational check is still ineligible. Missing mission components must not appear as operational failure reasons.
+- If a satellite becomes non-operational, loses mission readiness, changes specialization, or is deleted between Scan and Respond, recalculate all fleet effects at response time. An earlier successful detection remains visible, even if the scanning Reconnaissance satellite is now ineligible or absent.
+- Multiple eligible satellites of one specialization contribute once each where their role is additive. Extra qualifying components on one satellite do not multiply its role. Communication is the exception: its 10-point bonus applies only once per fleet, and only to each nonzero base total.
+- A fleet with no eligible Reconnaissance satellite cannot reveal a new threat. A fleet with no eligible Protection or Attack satellite has zero points for that category even with Communication. A fleet with no eligible Scientific satellite uses the threat's original durability.
+- Scientific reduction is 0, 10, 20, or 30 for zero, one, two, or at least three eligible Scientific satellites, subject to the 10-point effective-durability floor. Recompute it for each response; it does not persist on a threat or alter defense points.
+- An attempted scan without an operational, mission-ready Reconnaissance satellite leaves the current detected threat and scan position unchanged. An attempted response before detection or after a completed response leaves the prior state unchanged.
 
 ## 11. Suggested beginner-friendly structure
 
 - `index.html`: the five navigation sections, builder controls, simulation results, and Defense Center controls.
 - `style.css`: responsive layout, 2D grid, component visuals, color preview, and 2D Earth and satellite animations.
-- `simulation.js`: component values (including both hull modules), grid and component validation, triangle rotation validation, color mixing, satellite calculations, specialization validation, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
+- `simulation.js`: component values (including both hull modules), grid and component validation, triangle rotation validation, color mixing, satellite calculations, specialization and mission-readiness checks, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
 - `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites and their specializations in `localStorage`.
 - `ui.js`: navigation, drag and drop, click/tap placement, form controls, screen updates, orbital markers, manual threat actions, and dashboard rendering. Use `textContent` for user-provided text.
 - `tests/`: unit tests for the business rules. A small JavaScript test runner is sufficient; avoid a large toolchain.
@@ -173,9 +184,12 @@ Unit tests must cover every business rule, including normal cases, boundaries, a
 - Names and logos: blank or whitespace-only names, duplicate names with distinct IDs, accepted image types and size boundary, rejected type or oversized image, and retention of an earlier logo after a failed import.
 - Storage behavior: first-launch seeding, no reseeding after an empty saved list, loading and updating an existing satellite, deletion, malformed saved data, and unavailable or full storage. Use a storage substitute in tests so a browser is not required.
 - Specializations: all five accepted values, default Communication for a new satellite and for an older valid saved entry without a specialization, rejection of unknown values, save/edit/load round trips, and specialization changes that leave weight, energy, propulsion, and operational status unchanged.
-- Fleet roles: only saved operational Reconnaissance satellites enable scanning; only saved operational Protection and Attack satellites add their respective points; multiple satellites add points once each; Communication and Scientific add none; components do not multiply role points.
-- Threat flow: first scan, sequence order and wraparound, failed scan without operational reconnaissance not advancing or revealing a threat, replacement of an earlier threat by a new scan, response unavailable before detection, and one response per successful scan.
-- Threat outcomes: defense and attack each below, equal to, and above its threshold; one threshold passing while the other fails; no Protection or Attack satellites; fleet edits or deletion between scan and response; and session state reset on reload.
+- Mission readiness: for each of the five specializations, test one component below, exactly at, and above its minimum; separate operational and mission-ready results; missing-component feedback; an operational but not-ready satellite; a ready but non-operational satellite; and recalculation after component or specialization edits. Confirm that mission requirements never change the existing satellite calculation or operational failure reasons.
+- Fleet roles: only saved satellites passing both checks contribute. Test Reconnaissance scanning, 30 base defense per eligible Protection satellite, 40 base attack per eligible Attack satellite, multiple eligible satellites, extra components on one satellite, unsaved satellites, and the unchanged first-launch examples' ineligible roles.
+- Coordination: no eligible Communication satellite, one, and multiple; a 10-point bonus to each nonzero base total exactly once; zero defense or attack staying zero; a bonus to only one nonzero category; and loss or gain of the bonus after fleet edits.
+- Science: zero, one, two, three, and four or more eligible Scientific satellites; 10 points per satellite, the 30-point cap, the minimum effective durability of 10, original durability unchanged, and loss or gain of reduction after fleet edits. Ineligible Scientific satellites contribute no reduction.
+- Threat flow: first scan, sequence order and wraparound, failed scan without eligible reconnaissance not advancing or revealing a threat, replacement of an earlier threat by a new scan, response unavailable before detection, and one response per successful scan.
+- Threat outcomes: final defense and attack each below, equal to, and above its threshold after coordination and science effects; one threshold passing while the other fails; no eligible Protection or Attack satellites; fleet edits, readiness changes, or deletion between scan and response; the worked examples above; and session state reset on reload.
 
 Tests should assert the expected numeric values and status reasons in the worked satellite and defense examples above. They should run whenever the business rules change. Also verify the five navigation destinations, the 2D orbital view, marker selection by pointer and keyboard, panel refresh and clearing, and reduced-motion behavior during interface review; these are presentation requirements rather than simulation unit tests.
 
@@ -183,6 +197,6 @@ Tests should assert the expected numeric values and status reasons in the worked
 
 - No real mass, thrust, power, battery discharge, sunlight cycle, orbit mechanics, collisions, or launch physics are simulated.
 - The orbital dashboard is an animated 2D visual overview, not a live tracker. Its motion has no simulation effect.
-- Threats, defense, and attack are fixed fictional points. The manual response has no damage, resource cost, or persistent campaign state.
+- Threats, defense, attack, coordination, and scientific durability reduction are fixed fictional points. The manual response has no damage, resource cost, or persistent campaign state.
 - Data stays in one browser profile and may disappear if local storage is cleared. There is no synchronization, export, or sharing.
 - The 8 × 8 grid, fixed core, one-cell components, logo size limit, and fixed component values keep the first version small. They may be changed in a later version, but are part of this specification for the initial application.
