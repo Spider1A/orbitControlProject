@@ -16,9 +16,16 @@
           <li><a href="#dashboard">Orbital Dashboard</a></li>
           <li><a href="#saved-satellites">My Satellites</a></li>
           <li><a href="#defense-center">Defense Center</a></li>
+          <li><a href="#how-to-play">How to Play</a></li>
         </ul>
       </nav>
     </header>
+
+    <dl id="campaign-resource-bar" aria-label="Current campaign resources" aria-live="polite">
+      <div><dt>Level</dt><dd><output id="resource-level">—</output></dd></div>
+      <div><dt>Orbital credits</dt><dd><output id="resource-credits">—</output></dd></div>
+      <div><dt>Earth health</dt><dd><output id="resource-earth-health">—</output></dd></div>
+    </dl>
 
     <main>
       <section id="overview" aria-labelledby="overview-heading">
@@ -40,9 +47,15 @@
       <section id="builder" aria-labelledby="builder-heading">
         <h2 id="builder-heading">Satellite Builder</h2>
         <p id="grid-instructions">Choose a component, then click or tap a grid cell to place it. Drag a component to the grid. Clear the component choice to select a placed part for moving or removal; selected triangles can also be rotated.</p>
+        <div id="builder-economy" aria-label="Builder economy">
+          <p>Construction cost <output id="construction-cost">—</output></p>
+          <p>Available credits <output id="builder-credits">—</output></p>
+          <p>Designing, editing and saving are free. Credits are spent only when you deploy a saved, operational, mission-ready design in the Strategy Campaign.</p>
+        </div>
 
         <aside aria-labelledby="components-heading">
           <h3 id="components-heading">Components</h3>
+          <p class="core-price-note">Fixed core: <output id="core-price">—</output> credits, included once in every construction cost.</p>
           <ul id="component-selection">
             <li><button type="button" data-component="solar-panel">Solar panel</button></li>
             <li><button type="button" data-component="thruster">Thruster</button></li>
@@ -120,8 +133,6 @@
             <dd><output id="energy-consumption">—</output></dd>
             <dt>Stored energy capacity</dt>
             <dd><output id="stored-energy">—</output></dd>
-            <dt>Construction cost</dt>
-            <dd><output id="construction-cost"></output></dd>
             <dt>Operational status</dt>
             <dd><output id="operational-status">—</output></dd>
             <dt>Mission readiness</dt>
@@ -208,10 +219,10 @@
         <h2 id="defense-heading">Defense Center</h2>
         <p>Choose the manual simulator or your persistent strategy campaign.</p>
         <div class="defense-mode-controls" role="group" aria-label="Defense mode">
-          <button id="show-manual-mode" type="button" aria-pressed="true">Manual simulator</button>
-          <button id="show-campaign-mode" type="button" aria-pressed="false">Strategy campaign</button>
+          <button id="show-manual-mode" type="button" aria-pressed="false">Manual simulator</button>
+          <button id="show-campaign-mode" type="button" aria-pressed="true">Strategy campaign</button>
         </div>
-        <div id="manual-defense-mode" class="defense-layout">
+        <div id="manual-defense-mode" class="defense-layout" hidden>
           <section aria-labelledby="fleet-defense-heading">
             <h3 id="fleet-defense-heading">Fleet readiness</h3>
             <dl id="defense-totals">
@@ -253,7 +264,7 @@
             <p id="response-result" role="status" aria-live="polite"></p>
           </section>
         </div>
-        <section id="campaign-mode" aria-labelledby="campaign-heading" hidden>
+        <section id="campaign-mode" aria-labelledby="campaign-heading">
           <h3 id="campaign-heading">Strategy campaign</h3>
           <p id="campaign-message" role="status" aria-live="polite"></p>
           <div class="campaign-summary" aria-label="Campaign resources">
@@ -319,6 +330,62 @@
             </section>
           </div>
         </section>
+      </section>
+
+      <section id="how-to-play" aria-labelledby="how-to-play-heading">
+        <h2 id="how-to-play-heading">How to Play</h2>
+        <p>Build a fleet, protect Earth and advance through the fictional campaign.</p>
+        <div class="how-to-play-cards">
+          <article class="how-card">
+            <span class="how-icon" aria-hidden="true">🌍</span>
+            <h3>1. Protect Earth</h3>
+            <p>Start at level 1 with 200 orbital credits and 100 Earth health. Defeat each threat before Earth reaches 0 health.</p>
+          </article>
+          <article class="how-card">
+            <span class="how-icon" aria-hidden="true">🧩</span>
+            <h3>2. Build a satellite</h3>
+            <p>Place parts on the 8 × 8 grid. The central 2 × 2 core is fixed. Every part must connect to the core through horizontal or vertical neighbors.</p>
+            <p>To operate, include a solar panel, thruster, battery and antenna. Energy production must cover use, and propulsion must cover total weight. Your chosen mission also needs its required parts.</p>
+          </article>
+          <article class="how-card">
+            <span class="how-icon" aria-hidden="true">🪙</span>
+            <h3>3. Save and deploy</h3>
+            <p>Designing and saving cost nothing. Deploy an operational, mission-ready saved design between battles to buy a separate copy. Each deployment spends its listed construction price; editing the saved design does not change deployed copies. Deploy an Attack satellite before starting a battle.</p>
+          </article>
+          <article class="how-card how-card-wide">
+            <span class="how-icon" aria-hidden="true">🛰️</span>
+            <h3>4. Choose a specialization</h3>
+            <ul class="how-rule-list">
+              <li><strong>Communication · 2 antennas:</strong> coordinates attacks and avoids the Alien Swarm's extra damage for that turn.</li>
+              <li><strong>Reconnaissance · 1 camera:</strong> reveals the threat and adds tracking damage.</li>
+              <li><strong>Scientific · 2 cameras:</strong> adds weakness damage and counters Solar Storm and Mothership defenses for that turn.</li>
+              <li><strong>Protection · 2 batteries:</strong> shields Earth and avoids the Raider Ship's extra damage for that turn.</li>
+              <li><strong>Attack · 3 thrusters:</strong> deals the base damage needed to defeat threats.</li>
+            </ul>
+          </article>
+          <article class="how-card">
+            <span class="how-icon" aria-hidden="true">⚔️</span>
+            <h3>5. Take turns</h3>
+            <p>Select deployed satellites and use each role once per turn. Actions combine when you press End turn. If the threat survives, it hits Earth after shields. Used satellites become available again next turn; revealing a threat lasts for the whole battle.</p>
+          </article>
+          <article class="how-card how-card-wide">
+            <span class="how-icon" aria-hidden="true">☄️</span>
+            <h3>6. Know the threats</h3>
+            <ul class="how-rule-list">
+              <li><strong>Meteorite:</strong> standard combat.</li>
+              <li><strong>Alien Probe:</strong> halves attack damage until Reconnaissance reveals it; round down.</li>
+              <li><strong>Raider Ship:</strong> adds 5 incoming damage if no Protection action is used that turn.</li>
+              <li><strong>Alien Swarm:</strong> adds 5 incoming damage if no Communication action is used that turn.</li>
+              <li><strong>Solar Storm:</strong> halves attack damage unless Scientific acts that turn; round down.</li>
+              <li><strong>Alien Mothership:</strong> absorbs the first 10 attack points each turn unless Scientific acts.</li>
+            </ul>
+          </article>
+          <article class="how-card">
+            <span class="how-icon" aria-hidden="true">🔧</span>
+            <h3>7. Advance and repair</h3>
+            <p>Each victory grants credits once and unlocks the next level. Threats grow stronger and rewards increase. Earth damage stays between battles. Repair between battles for 1 credit per 2 health points, rounded up. At 0 Earth health the campaign ends; restarting requires confirmation.</p>
+          </article>
+        </div>
       </section>
     </main>
     <script type="module" src="ui.js"></script>

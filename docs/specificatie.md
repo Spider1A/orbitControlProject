@@ -8,13 +8,14 @@ Use plain HTML, CSS, and JavaScript without frameworks. Keep the implementation 
 
 ## 2. Navigation and main sections
 
-Provide a navigation menu with exactly these five main sections, in this order:
+Provide a navigation menu with exactly these six main sections, in this order:
 
 1. **Overview:** a brief fleet summary and links to the other sections.
 2. **Satellite Builder:** the existing 2D grid, component controls, appearance controls, specialization selector, simulation results, and save action.
 3. **Orbital Dashboard:** the large 2D Earth and animated satellite overview described below.
 4. **My Satellites:** the saved satellite list with edit and delete actions.
-5. **Defense Center:** the manual threat scan, fleet defense totals, and response controls, plus a separate campaign battlefield view (section 14), without a sixth main navigation section.
+5. **Defense Center:** the campaign battlefield by default, with the original manual threat scan, fleet defense totals, and response controls available as a separate view (section 14).
+6. **How to Play:** short, readable instructions for the implemented campaign, including resources, building, deployment, roles, turns, threats, progression, repairs, and defeat.
 
 Each navigation item should lead to its section on desktop and mobile. The Overview and Orbital Dashboard may show the same fleet data in different levels of detail, but remain distinct sections.
 
@@ -28,6 +29,7 @@ Each navigation item should lead to its section on desktop and mobile. The Overv
 - Let users rotate a selected triangular hull module clockwise in 90-degree steps, with a visible orientation label and a control usable by click, tap, and keyboard. Its four allowed orientations are `0`, `90`, `180`, and `270` degrees. A new triangle starts at `0`; the next rotation after `270` returns to `0`. Moving a triangle keeps its orientation. The square hull module and fixed core cannot be rotated.
 - Provide a simple click-to-select and click-to-place option alongside drag and drop, so the builder can also be used without dragging.
 - Show component counts and all calculated results after every valid change.
+- Show each component's construction price beside its palette control and show the fixed core's price separately. Use the prices in `campaign.js`. Make total construction cost and available campaign credits prominent in the builder. Explain that design, editing, and saving are free; a valid deployment spends credits.
 
 ## 4. Satellite specializations
 
@@ -161,7 +163,7 @@ For Raider Craft, two eligible Protection satellites give 60 base defense and on
 
 ## 11. Suggested beginner-friendly structure
 
-- `index.html`: the five navigation sections, builder controls, simulation results, and Defense Center controls.
+- `index.html`: the six navigation sections, builder controls, persistent campaign resource bar, simulation results, Defense Center controls, and How to Play cards.
 - `style.css`: responsive layout, 2D grid, component visuals, color preview, and 2D Earth and satellite animations.
 - `simulation.js`: component values (including both hull modules), grid and component validation, triangle rotation validation, color mixing, satellite calculations, specialization and mission-readiness checks, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
 - `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites and their specializations in `localStorage`.
@@ -193,7 +195,7 @@ Unit tests must cover every business rule, including normal cases, boundaries, a
 - Threat flow: first scan, sequence order and wraparound, failed scan without eligible reconnaissance not advancing or revealing a threat, replacement of an earlier threat by a new scan, response unavailable before detection, and one response per successful scan.
 - Threat outcomes: final defense and attack each below, equal to, and above its threshold after coordination and science effects; one threshold passing while the other fails; no eligible Protection or Attack satellites; fleet edits, readiness changes, or deletion between scan and response; the worked examples above; and session state reset on reload.
 
-Tests should assert the expected numeric values and status reasons in the worked satellite and defense examples above. They should run whenever the business rules change. Also verify the five navigation destinations, the 2D orbital view, marker selection by pointer and keyboard, panel refresh and clearing, and reduced-motion behavior during interface review; these are presentation requirements rather than simulation unit tests.
+Tests should assert the expected numeric values and status reasons in the worked satellite and defense examples above. They should run whenever the business rules change. Also verify the six navigation destinations, the 2D orbital view, marker selection by pointer and keyboard, panel refresh and clearing, and reduced-motion behavior during interface review; these are presentation requirements rather than simulation unit tests.
 
 ## 13. Project limitations
 
@@ -292,7 +294,9 @@ Store campaign data under a **separate versioned `localStorage` key** from saved
 
 Offer **Restart campaign** only after confirmation. It resets campaign credits, level, Earth health, deployments, combat state, and history, but does **not** delete saved designs or reset the manual Defense Center. A canceled restart changes nothing. A confirmed restart that cannot be saved must report failure and retain the prior campaign state.
 
-Use a responsive, entirely 2D battlefield inside the Defense Center: Earth, the current threat, assembled deployed satellites, Earth and threat health bars, credits and level, cost and Deploy controls, repair and battle controls, selected-satellite actions, available/used action states, and a readable combat history. Hide the threat's health bar and numeric details until Reconnaissance reveals them. Use labels and text as well as color for health and status. Support click, tap, and keyboard selection. On mobile, stack panels without horizontal page scrolling; respect reduced-motion preferences. Display user-provided names with `textContent`. Keep the existing five main navigation sections and the current manual simulation available as a separate Defense Center view. A small pure `campaign.js` holds the formulas and state transitions; `campaign-storage.js` handles campaign persistence, `storage.js` handles saved designs, and `ui.js` handles rendering and input. Do not introduce a framework or server.
+Use a responsive, entirely 2D battlefield inside the Defense Center: Earth, the current threat, assembled deployed satellites, Earth and threat health bars, credits and level, cost and Deploy controls, repair and battle controls, selected-satellite actions, available/used action states, and a readable combat history. Hide the threat's health bar and numeric details until Reconnaissance reveals them. Use labels and text as well as color for health and status. Support click, tap, and keyboard selection. On mobile, stack panels without horizontal page scrolling; respect reduced-motion preferences. Display user-provided names with `textContent`. Keep six main navigation sections, show Strategy Campaign by default in the Defense Center, and keep the original manual simulation available through a mode control. A small pure `campaign.js` holds the formulas and state transitions; `campaign-storage.js` handles campaign persistence, `storage.js` handles saved designs, and `ui.js` handles rendering and input. Do not introduce a framework or server.
+
+Keep a visible resource bar outside the Defense Center showing campaign level, orbital credits, and Earth health. Fill it from the validated campaign state on load and update it after each successfully saved campaign action. If campaign data is unavailable, show an unavailable value rather than fresh starting resources. Include a How to Play section with short cards and visual icons that explain the objective, 200 starting credits, 100 starting Earth health, level 1, the builder's operational and mission checks, free design versus paid deployment, all five campaign roles, turn actions, the six distinct threat mechanics, rewards, repairs, and defeat. These instructions must match the implemented rules above and work on narrow screens.
 
 ### 14.7 Campaign edge cases and required tests
 

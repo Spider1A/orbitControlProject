@@ -14,13 +14,13 @@ The repository is a single-page application with plain HTML, CSS, and JavaScript
 | `AGENTS.md` | Project structure and working conventions for contributors and agents. |
 | `docs/specificatie.md` | Detailed product and simulation specification. |
 | `docs/beslissingen/` | Technical decision records for the 2D grid, JavaScript module boundaries, and browser storage. |
-| `index.html` | Semantic markup for the five navigation sections, builder, results, saved satellites, orbital dashboard, and Defense Center; loads `ui.js` as a module. |
+| `index.html` | Semantic markup for six navigation sections, the persistent resource bar, builder, results, saved satellites, orbital dashboard, Defense Center, and How to Play; loads `ui.js` as a module. |
 | `style.css` | Responsive space-themed layout, 2D grid and component artwork, satellite previews, Earth and orbital animation, and reduced-motion styling. |
 | `simulation.js` | Browser-independent component values, grid actions, triangle rotation, color mixing, logo file checks, satellite calculations, mission readiness, and fleet and threat rules. No DOM or browser storage access. |
 | `storage.js` | Saved satellite validation, first-launch examples, and load/save/edit/delete operations using browser `localStorage` through a passed storage object. |
 | `campaign.js` | Pure campaign prices, deployment, levels, repairs, and turn-based combat rules. No DOM or browser storage access. |
 | `campaign-storage.js` | Validation and persistence of campaign progress under its own versioned storage key. Handles initialization, save failures, loading, and confirmed resets. |
-| `ui.js` | DOM events and rendering for the builder, appearance controls, saved satellites, orbital dashboard, manual Defense Center, and campaign battlefield; calls the simulation, campaign, and storage modules. |
+| `ui.js` | DOM events and rendering for the builder, prices, persistent campaign resources, saved satellites, orbital dashboard, both Defense Center modes, and campaign battlefield; calls the simulation, campaign, and storage modules. |
 | `tests/*.test.mjs` | Node unit tests for simulation, grid, structural modules, color, logos, storage, manual defense, campaign rules, and campaign persistence. |
 | `LICENSE` | Repository license. |
 
@@ -30,6 +30,7 @@ The repository is a single-page application with plain HTML, CSS, and JavaScript
 - Use clear names, small functions, and simple objects and arrays. Add comments where a rule is not obvious; avoid unnecessary abstraction.
 - Keep simulation logic, user interface code, and storage code in their respective JavaScript files. Make business rules testable without a browser page.
 - Keep campaign state transitions in `campaign.js` and campaign persistence in `campaign-storage.js`. The UI must save each successful action before showing its new state. Keep the saved-design storage key separate from the campaign key.
+- Show Strategy Campaign by default while keeping Manual Simulator available. Keep resource displays synchronized with validated campaign state, and derive builder prices from `CONSTRUCTION_PRICES` rather than copying numbers into interface code.
 - Keep operational status separate from specialization mission readiness. Recalculate both from components when displaying saved satellites or fleet roles.
 - Use `textContent` when displaying user-provided text. Validate names, logos, grid actions, and stored data as required by the specification.
 - Preserve the interactive 2D grid and drag and drop. Support click/tap placement and a responsive desktop and mobile layout.

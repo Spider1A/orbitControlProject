@@ -21,7 +21,7 @@ import {
   validateLogoData
 } from "./storage.js";
 import {
-  calculateConstructionCost, calculateRepairCost, deploySatellite,
+  CONSTRUCTION_PRICES, calculateConstructionCost, calculateRepairCost, deploySatellite,
   endTurn, repairEarth, selectDeployedSatellite, startBattle, useSatelliteAction
 } from "./campaign.js";
 import { loadCampaignState, resetCampaignState, saveCampaignState } from "./campaign-storage.js";
@@ -756,6 +756,13 @@ function renderRepairPrice() {
 
 function renderCampaign() {
   const state = campaignState;
+  document.querySelector("#resource-level").textContent = state ? String(state.level) : "—";
+  document.querySelector("#resource-credits").textContent = state ? String(state.credits) : "—";
+  const resourceHealth = document.querySelector("#resource-earth-health");
+  resourceHealth.textContent = state ? `${state.earthHealth} / 100` : "—";
+  resourceHealth.dataset.state = state && state.earthHealth <= 25 ? "critical" : "normal";
+  document.querySelector("#builder-credits").textContent = state
+    ? `${state.credits} credits` : "Unavailable";
   document.querySelector("#campaign-level").textContent = state ? String(state.level) : "—";
   document.querySelector("#campaign-credits").textContent = state ? String(state.credits) : "—";
   document.querySelector("#campaign-phase").textContent = state
@@ -1118,7 +1125,12 @@ document.addEventListener("dragend", () => {
 for (const button of palette.querySelectorAll("button[data-component]")) {
   button.draggable = true;
   button.prepend(makeIcon(button.dataset.component));
+  const price = document.createElement("span");
+  price.className = "component-price";
+  price.textContent = `${CONSTRUCTION_PRICES[button.dataset.component]} credits`;
+  button.append(price);
 }
+document.querySelector("#core-price").textContent = String(CONSTRUCTION_PRICES.core);
 
 renderGrid();
 renderResults();
