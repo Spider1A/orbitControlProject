@@ -458,6 +458,8 @@ main > section,
 
 #selected-satellite-status[data-state="operational"] { color: #80e7ad; }
 #selected-satellite-status[data-state="not-operational"] { color: #ff9a9a; }
+#selected-satellite-mission[data-state="ready"] { color: #80e7ad; }
+#selected-satellite-mission[data-state="not-ready"] { color: #ff9a9a; }
 
 #satellite-info h4 {
   margin: 1.5rem 0 0.6rem;
@@ -1223,7 +1225,11 @@ button:disabled {
   color: #ff9a9a;
 }
 
-#status-reasons {
+#mission-readiness[data-state="ready"] { color: #80e7ad; }
+#mission-readiness[data-state="not-ready"] { color: #ff9a9a; }
+
+#status-reasons,
+#mission-reasons {
   padding-left: 1.2rem;
   color: var(--muted);
 }
@@ -1240,6 +1246,7 @@ button:disabled {
 }
 
 #status-reasons:empty,
+#mission-reasons:empty,
 #satellite-list:empty {
   display: none;
 }
@@ -1309,6 +1316,7 @@ button:disabled {
 
 #defense-totals {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 0.65rem;
   margin: 0;
 }
@@ -1333,8 +1341,8 @@ button:disabled {
 
 #response-comparison:not([hidden]) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem;
   margin: 1rem 0 0;
   padding: 0.8rem;
   border: 1px solid var(--border);
@@ -1343,7 +1351,11 @@ button:disabled {
 }
 
 #response-comparison dt { color: var(--muted); }
-#response-comparison dd { margin: 0; color: var(--cyan); text-align: right; }
+#response-comparison dd {
+  margin: 0 0 0.6rem;
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+}
 
 .defense-actions {
   display: grid;

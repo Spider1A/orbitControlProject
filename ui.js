@@ -2,6 +2,7 @@ import {
   GRID_SIZE,
   isCoreCell,
   calculateSatellite,
+  calculateMissionReadiness,
   calculateFleetCapabilities,
   createDefenseState,
   scanForThreat,
@@ -66,6 +67,17 @@ const componentNames = {
   "square-hull": "Square Hull",
   "triangular-hull": "Triangular Hull"
 };
+const missionPluralNames = {
+  antenna: "antennas",
+  camera: "cameras",
+  battery: "batteries",
+  thruster: "thrusters"
+};
+
+function missingMissionText(item) {
+  const name = item.missing === 1 ? componentNames[item.type].toLowerCase() : missionPluralNames[item.type];
+  return `Add ${item.missing} ${name} (${item.installed} of ${item.required} installed).`;
+}
 
 let components = [];
 let selectedType = null;
@@ -239,6 +251,7 @@ function renderGrid() {
 
 function renderResults() {
   const result = calculateSatellite(components);
+  const mission = calculateMissionReadiness(components, specializationInput.value);
   document.querySelector("#total-weight").textContent = `${result.totalWeight} kg`;
   document.querySelector("#propulsion-capacity").textContent = `${result.propulsionCapacity} kg`;
   document.querySelector("#energy-production").textContent = `${result.energyProduction} points`;
@@ -247,6 +260,9 @@ function renderResults() {
   const status = document.querySelector("#operational-status");
   status.textContent = result.operational ? "Operational" : "Not operational";
   status.dataset.state = result.operational ? "operational" : "not-operational";
+  const missionStatus = document.querySelector("#mission-readiness");
+  missionStatus.textContent = mission.missionReady ? "Mission-ready" : "Not mission-ready";
+  missionStatus.dataset.state = mission.missionReady ? "ready" : "not-ready";
 
   const countList = document.querySelector("#component-counts");
   countList.replaceChildren();
@@ -266,7 +282,16 @@ function renderResults() {
     item.textContent = reason;
     reasons.append(item);
   }
+  const missionReasons = document.querySelector("#mission-reasons");
+  missionReasons.replaceChildren();
+  for (const missing of mission.missingComponents) {
+    const item = document.createElement("li");
+    item.textContent = missingMissionText(missing);
+    missionReasons.append(item);
+  }
 }
+
+specializationInput.addEventListener("change", renderResults);
 
 function focusCell(row, column) {
   grid.querySelector(`[data-row="${row}"][data-column="${column}"]`)?.focus();
@@ -463,13 +488,14 @@ function renderSavedSatellites() {
 
   for (const satellite of satellites) {
     const result = calculateSatellite(satellite.components);
+    const mission = calculateMissionReadiness(satellite.components, satellite.specialization);
     const card = document.createElement("article");
     const heading = document.createElement("h3");
     heading.textContent = satellite.name;
     card.append(heading, makeSavedPreview(satellite));
 
     const details = document.createElement("p");
-    details.textContent = `${satellite.specialization} · ${result.operational ? "Operational" : "Not operational"}\n` +
+    details.textContent = `${satellite.specialization} · ${result.operational ? "Operational" : "Not operational"} · ${mission.missionReady ? "Mission-ready" : "Not mission-ready"}\n` +
       `${result.totalWeight} kg · Propulsion ${result.propulsionCapacity} kg\n` +
       `Energy ${result.energyProduction} produced / ${result.energyConsumption} consumed`;
     card.append(details);
@@ -494,8 +520,15 @@ function renderSavedSatellites() {
 function renderDefenseCenter() {
   const capabilities = calculateFleetCapabilities(satellites);
   document.querySelector("#reconnaissance-count").textContent = String(capabilities.reconnaissanceCount);
+  document.querySelector("#communication-count").textContent = String(capabilities.communicationCount);
+  document.querySelector("#scientific-count").textContent = String(capabilities.scientificCount);
+  document.querySelector("#base-defense-points").textContent = String(capabilities.baseDefensePoints);
+  document.querySelector("#base-attack-points").textContent = String(capabilities.baseAttackPoints);
+  document.querySelector("#defense-bonus").textContent = String(capabilities.defenseBonus);
+  document.querySelector("#attack-bonus").textContent = String(capabilities.attackBonus);
   document.querySelector("#defense-points").textContent = String(capabilities.defensePoints);
   document.querySelector("#attack-points").textContent = String(capabilities.attackPoints);
+  document.querySelector("#scientific-reduction").textContent = String(capabilities.scientificReduction);
 
   const threat = defenseState.detectedThreat;
   threatStatus.textContent = threat ? `${threat.name} detected.` : "No threat detected.";
@@ -509,9 +542,12 @@ function renderDefenseCenter() {
   responseComparison.hidden = !response;
   if (response) {
     document.querySelector("#defense-comparison").textContent =
-      `${response.defensePoints} / ${threat.impact} (${response.defenseEnough ? "met" : "short"})`;
+      `${response.baseDefensePoints} base + ${response.defenseBonus} coordination = ${response.defensePoints} / ${threat.impact} (${response.defenseEnough ? "met" : "short"})`;
+    document.querySelector("#response-original-durability").textContent = String(response.originalDurability);
+    document.querySelector("#response-scientific-reduction").textContent = String(response.scientificReduction);
+    document.querySelector("#response-effective-durability").textContent = String(response.effectiveDurability);
     document.querySelector("#attack-comparison").textContent =
-      `${response.attackPoints} / ${threat.durability} (${response.attackEnough ? "met" : "short"})`;
+      `${response.baseAttackPoints} base + ${response.attackBonus} coordination = ${response.attackPoints} / ${response.effectiveDurability} (${response.attackEnough ? "met" : "short"})`;
     responseResult.textContent = response.success
       ? `Response successful against ${threat.name}.`
       : `Response failed against ${threat.name}. Scan again to try another threat.`;
@@ -560,12 +596,16 @@ function selectOrbitalSatellite(id) {
   }
 
   const result = calculateSatellite(satellite.components);
+  const mission = calculateMissionReadiness(satellite.components, satellite.specialization);
   infoPreview.replaceChildren(makeSavedPreview(satellite));
   document.querySelector("#selected-satellite-name").textContent = satellite.name;
   document.querySelector("#selected-satellite-specialization").textContent = satellite.specialization;
   const status = document.querySelector("#selected-satellite-status");
   status.textContent = result.operational ? "Operational" : "Not operational";
   status.dataset.state = result.operational ? "operational" : "not-operational";
+  const missionStatus = document.querySelector("#selected-satellite-mission");
+  missionStatus.textContent = mission.missionReady ? "Mission-ready" : "Not mission-ready";
+  missionStatus.dataset.state = mission.missionReady ? "ready" : "not-ready";
   document.querySelector("#selected-satellite-weight").textContent = `${result.totalWeight} kg`;
   document.querySelector("#selected-satellite-propulsion").textContent = `${result.propulsionCapacity} kg`;
   document.querySelector("#selected-satellite-energy").textContent =
@@ -580,8 +620,10 @@ function renderOrbitalDashboard() {
 
   satellites.forEach((satellite, index) => {
     const result = calculateSatellite(satellite.components);
+    const mission = calculateMissionReadiness(satellite.components, satellite.specialization);
     const status = result.operational ? "Operational" : "Not operational";
-    const description = `${satellite.name}, ${satellite.specialization}, ${status}`;
+    const readiness = mission.missionReady ? "Mission-ready" : "Not mission-ready";
+    const description = `${satellite.name}, ${satellite.specialization}, ${status}, ${readiness}`;
     const ring = index % orbitSizes.length;
     const placeOnRing = Math.floor(index / orbitSizes.length);
     const countOnRing = Math.ceil((satellites.length - ring) / orbitSizes.length);

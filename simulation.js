@@ -92,6 +92,31 @@ export const MAX_LOGO_SIZE_BYTES = 256000;
 export const SPECIALIZATIONS = Object.freeze([
   "Communication", "Reconnaissance", "Scientific", "Protection", "Attack"
 ]);
+export const MISSION_REQUIREMENTS = Object.freeze({
+  Communication: Object.freeze({ type: "antenna", minimum: 2 }),
+  Reconnaissance: Object.freeze({ type: "camera", minimum: 1 }),
+  Scientific: Object.freeze({ type: "camera", minimum: 2 }),
+  Protection: Object.freeze({ type: "battery", minimum: 2 }),
+  Attack: Object.freeze({ type: "thruster", minimum: 3 })
+});
+
+export function calculateMissionReadiness(components, specialization) {
+  if (!Object.hasOwn(MISSION_REQUIREMENTS, specialization)) {
+    throw new TypeError("Choose a valid specialization");
+  }
+  const requirement = MISSION_REQUIREMENTS[specialization];
+  const installed = countComponents(components)[requirement.type];
+  const missing = Math.max(0, requirement.minimum - installed);
+  return {
+    missionReady: missing === 0,
+    missingComponents: missing === 0 ? [] : [{
+      type: requirement.type,
+      required: requirement.minimum,
+      installed,
+      missing
+    }]
+  };
+}
 
 // A logo changes appearance only. Keep validation independent of the page.
 export function validateLogoFile(file) {
@@ -336,19 +361,40 @@ export const THREATS = Object.freeze([
 
 export function calculateFleetCapabilities(satellites) {
   if (!Array.isArray(satellites)) throw new TypeError("Saved satellites must be an array");
-  const capabilities = { reconnaissanceCount: 0, defensePoints: 0, attackPoints: 0 };
+  const capabilities = {
+    reconnaissanceCount: 0,
+    communicationCount: 0,
+    scientificCount: 0,
+    baseDefensePoints: 0,
+    baseAttackPoints: 0,
+    defenseBonus: 0,
+    attackBonus: 0,
+    defensePoints: 0,
+    attackPoints: 0,
+    scientificReduction: 0
+  };
   const seenIds = new Set();
   for (const satellite of satellites) {
     if (typeof satellite?.id !== "string" || !satellite.id.trim() ||
         seenIds.has(satellite.id) || !SPECIALIZATIONS.includes(satellite.specialization) ||
         !validateGridDesign(satellite.components).valid) continue;
     seenIds.add(satellite.id);
-    if (!calculateSatellite(satellite.components).operational) continue;
+    if (!calculateSatellite(satellite.components).operational ||
+        !calculateMissionReadiness(satellite.components, satellite.specialization).missionReady) continue;
 
     if (satellite.specialization === "Reconnaissance") capabilities.reconnaissanceCount += 1;
-    if (satellite.specialization === "Protection") capabilities.defensePoints += 30;
-    if (satellite.specialization === "Attack") capabilities.attackPoints += 40;
+    if (satellite.specialization === "Communication") capabilities.communicationCount += 1;
+    if (satellite.specialization === "Scientific") capabilities.scientificCount += 1;
+    if (satellite.specialization === "Protection") capabilities.baseDefensePoints += 30;
+    if (satellite.specialization === "Attack") capabilities.baseAttackPoints += 40;
   }
+  if (capabilities.communicationCount > 0) {
+    if (capabilities.baseDefensePoints > 0) capabilities.defenseBonus = 10;
+    if (capabilities.baseAttackPoints > 0) capabilities.attackBonus = 10;
+  }
+  capabilities.defensePoints = capabilities.baseDefensePoints + capabilities.defenseBonus;
+  capabilities.attackPoints = capabilities.baseAttackPoints + capabilities.attackBonus;
+  capabilities.scientificReduction = Math.min(30, capabilities.scientificCount * 10);
   return capabilities;
 }
 
@@ -360,7 +406,7 @@ export function scanForThreat(state, satellites) {
   const capabilities = calculateFleetCapabilities(satellites);
   if (capabilities.reconnaissanceCount === 0) {
     return { ok: false, state,
-      reason: "An operational Reconnaissance satellite is required to scan" };
+      reason: "An operational, mission-ready Reconnaissance satellite is required to scan" };
   }
   const threat = THREATS[state.nextThreatIndex];
   return {
@@ -383,11 +429,19 @@ export function respondToThreat(state, satellites) {
   }
   const capabilities = calculateFleetCapabilities(satellites);
   const { impact, durability } = state.detectedThreat;
+  const effectiveDurability = Math.max(10, durability - capabilities.scientificReduction);
   const defenseEnough = capabilities.defensePoints >= impact;
-  const attackEnough = capabilities.attackPoints >= durability;
+  const attackEnough = capabilities.attackPoints >= effectiveDurability;
   const response = {
+    baseDefensePoints: capabilities.baseDefensePoints,
+    baseAttackPoints: capabilities.baseAttackPoints,
+    defenseBonus: capabilities.defenseBonus,
+    attackBonus: capabilities.attackBonus,
     defensePoints: capabilities.defensePoints,
     attackPoints: capabilities.attackPoints,
+    originalDurability: durability,
+    scientificReduction: durability - effectiveDurability,
+    effectiveDurability,
     defenseEnough,
     attackEnough,
     success: defenseEnough && attackEnough

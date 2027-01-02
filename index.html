@@ -122,10 +122,14 @@
             <dd><output id="stored-energy">—</output></dd>
             <dt>Operational status</dt>
             <dd><output id="operational-status">—</output></dd>
+            <dt>Mission readiness</dt>
+            <dd><output id="mission-readiness">—</output></dd>
           </dl>
           <h4>Installed components</h4>
           <ul id="component-counts"></ul>
           <ul id="status-reasons" aria-label="Operational status details"></ul>
+          <h4>Mission requirements</h4>
+          <ul id="mission-reasons" aria-label="Missing mission components"></ul>
         </section>
 
         <section aria-labelledby="save-heading">
@@ -171,6 +175,8 @@
               <dd id="selected-satellite-specialization"></dd>
               <dt>Operational status</dt>
               <dd id="selected-satellite-status"></dd>
+              <dt>Mission readiness</dt>
+              <dd id="selected-satellite-mission"></dd>
               <dt>Weight</dt>
               <dd id="selected-satellite-weight"></dd>
               <dt>Propulsion</dt>
@@ -203,9 +209,16 @@
           <section aria-labelledby="fleet-defense-heading">
             <h3 id="fleet-defense-heading">Fleet readiness</h3>
             <dl id="defense-totals">
-              <div><dt>Operational reconnaissance</dt><dd><output id="reconnaissance-count">—</output></dd></div>
-              <div><dt>Defense points</dt><dd><output id="defense-points">—</output></dd></div>
-              <div><dt>Attack points</dt><dd><output id="attack-points">—</output></dd></div>
+              <div><dt>Eligible reconnaissance</dt><dd><output id="reconnaissance-count">—</output></dd></div>
+              <div><dt>Eligible communication</dt><dd><output id="communication-count">—</output></dd></div>
+              <div><dt>Eligible scientific</dt><dd><output id="scientific-count">—</output></dd></div>
+              <div><dt>Base defense</dt><dd><output id="base-defense-points">—</output></dd></div>
+              <div><dt>Defense coordination</dt><dd><output id="defense-bonus">—</output></dd></div>
+              <div><dt>Total defense</dt><dd><output id="defense-points">—</output></dd></div>
+              <div><dt>Base attack</dt><dd><output id="base-attack-points">—</output></dd></div>
+              <div><dt>Attack coordination</dt><dd><output id="attack-bonus">—</output></dd></div>
+              <div><dt>Total attack</dt><dd><output id="attack-points">—</output></dd></div>
+              <div><dt>Potential science reduction</dt><dd><output id="scientific-reduction">—</output></dd></div>
             </dl>
           </section>
           <section aria-labelledby="threat-heading">
@@ -226,7 +239,10 @@
             </div>
             <dl id="response-comparison" hidden>
               <dt>Defense / impact</dt><dd><output id="defense-comparison"></output></dd>
-              <dt>Attack / durability</dt><dd><output id="attack-comparison"></output></dd>
+              <dt>Original durability</dt><dd><output id="response-original-durability"></output></dd>
+              <dt>Scientific reduction</dt><dd><output id="response-scientific-reduction"></output></dd>
+              <dt>Effective durability</dt><dd><output id="response-effective-durability"></output></dd>
+              <dt>Attack / effective durability</dt><dd><output id="attack-comparison"></output></dd>
             </dl>
             <p id="response-result" role="status" aria-live="polite"></p>
           </section>
