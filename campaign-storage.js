@@ -1,4 +1,4 @@
-import { calculateThreatForLevel, createCampaignState } from "./campaign.js";
+import { CAMPAIGN_THREAT_TYPES, calculateThreatForLevel, createCampaignState } from "./campaign.js";
 import { calculateMissionReadiness, calculateSatellite, SPECIALIZATIONS } from "./simulation.js";
 import { validateSavedSatellite } from "./storage.js";
 
@@ -15,14 +15,14 @@ function invalid(reason) {
 function validHistoryEvent(event) {
   if (!event || typeof event !== "object" || !wholeNumber(event.turn, 1)) return false;
   if (event.kind === "battle-start") {
-    return wholeNumber(event.level, 1) && typeof event.threatType === "string";
+    return wholeNumber(event.level, 1) && CAMPAIGN_THREAT_TYPES.includes(event.threatType);
   }
   if (event.kind === "action") {
     return typeof event.deploymentId === "string" &&
       SPECIALIZATIONS.includes(event.specialization);
   }
   if (event.kind !== "turn" || !["ongoing", "victory", "defeat"].includes(event.outcome) ||
-      typeof event.threatType !== "string") return false;
+      !CAMPAIGN_THREAT_TYPES.includes(event.threatType)) return false;
   for (const field of [
     "previousResistance", "remainingResistance", "baseAttack", "coordinationBonus",
     "trackingBonus", "weaknessBonus", "preThreatAttack", "effectiveAttack",

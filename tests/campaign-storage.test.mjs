@@ -270,3 +270,20 @@ test("confirmed reset can recover explicitly from corrupted campaign data", () =
   assert.equal(reset.ok, true);
   assert.deepEqual(loadCampaignState(storage).state, createCampaignState());
 });
+
+test("stored battle history rejects an unknown threat name", () => {
+  let state = createCampaignState();
+  state = deploySatellite(state, design("attack", "Attack")).state;
+  state = startBattle(state).state;
+  const malformed = {
+    ...state,
+    combatHistory: [{ ...state.combatHistory[0], threatType: "Bogus Threat" }]
+  };
+  const storage = memoryStorage({ [CAMPAIGN_STORAGE_KEY]: JSON.stringify(malformed) });
+
+  const loaded = loadCampaignState(storage);
+  assert.equal(loaded.ok, false);
+  assert.equal(loaded.state, null);
+  assert.match(loaded.reason, /malformed/i);
+  assert.equal(storage.raw(CAMPAIGN_STORAGE_KEY), JSON.stringify(malformed));
+});
