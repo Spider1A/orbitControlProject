@@ -20,6 +20,11 @@ import {
   deleteSatellite,
   validateLogoData
 } from "./storage.js";
+import {
+  calculateConstructionCost, calculateRepairCost, deploySatellite,
+  endTurn, repairEarth, selectDeployedSatellite, startBattle, useSatelliteAction
+} from "./campaign.js";
+import { loadCampaignState, resetCampaignState, saveCampaignState } from "./campaign-storage.js";
 
 const grid = document.querySelector("#construction-grid");
 const palette = document.querySelector("#component-selection");
@@ -57,6 +62,12 @@ const respondButton = document.querySelector("#respond-threat");
 const threatStatus = document.querySelector("#threat-status");
 const responseComparison = document.querySelector("#response-comparison");
 const responseResult = document.querySelector("#response-result");
+const campaignMessage = document.querySelector("#campaign-message");
+const campaignFleetList = document.querySelector("#campaign-fleet-list");
+const campaignDesignList = document.querySelector("#campaign-design-list");
+const campaignVisuals = document.querySelector("#campaign-battlefield-satellites");
+const campaignHistory = document.querySelector("#campaign-history");
+const repairAmount = document.querySelector("#campaign-repair-amount");
 
 const componentNames = {
   "solar-panel": "Solar panel",
@@ -91,6 +102,8 @@ let satellites = [];
 let editingId = null;
 let selectedSatelliteId = null;
 let defenseState = createDefenseState();
+let campaignState = null;
+let selectedDeploymentId = null;
 let browserStorage;
 try {
   browserStorage = window.localStorage;
@@ -257,6 +270,7 @@ function renderResults() {
   document.querySelector("#energy-production").textContent = `${result.energyProduction} points`;
   document.querySelector("#energy-consumption").textContent = `${result.energyConsumption} points`;
   document.querySelector("#stored-energy").textContent = `${result.storedEnergyCapacity} points`;
+  document.querySelector("#construction-cost").textContent = `${calculateConstructionCost(components)} credits`;
   const status = document.querySelector("#operational-status");
   status.textContent = result.operational ? "Operational" : "Not operational";
   status.dataset.state = result.operational ? "operational" : "not-operational";
@@ -497,7 +511,8 @@ function renderSavedSatellites() {
     const details = document.createElement("p");
     details.textContent = `${satellite.specialization} · ${result.operational ? "Operational" : "Not operational"} · ${mission.missionReady ? "Mission-ready" : "Not mission-ready"}\n` +
       `${result.totalWeight} kg · Propulsion ${result.propulsionCapacity} kg\n` +
-      `Energy ${result.energyProduction} produced / ${result.energyConsumption} consumed`;
+      `Energy ${result.energyProduction} produced / ${result.energyConsumption} consumed\n` +
+      `Construction cost: ${calculateConstructionCost(satellite.components)} credits`;
     card.append(details);
 
     const actions = document.createElement("div");
@@ -515,6 +530,7 @@ function renderSavedSatellites() {
   }
   renderOrbitalDashboard();
   renderDefenseCenter();
+  renderCampaign();
 }
 
 function renderDefenseCenter() {
@@ -576,6 +592,290 @@ respondButton.addEventListener("click", () => {
     responseResult.textContent = result.reason;
     responseResult.dataset.state = "failure";
   }
+});
+
+const campaignActionNames = {
+  Communication: "Coordinate attacks",
+  Reconnaissance: "Detect and track",
+  Scientific: "Analyze weakness",
+  Protection: "Shield Earth",
+  Attack: "Strike threat"
+};
+
+function showCampaignMessage(text, isError = false) {
+  campaignMessage.textContent = text;
+  campaignMessage.classList.toggle("is-error", isError);
+}
+
+function campaignButton(label, action, id) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.action = action;
+  button.dataset.id = id;
+  button.textContent = label;
+  return button;
+}
+
+function renderCampaignFleet() {
+  campaignFleetList.replaceChildren();
+  campaignVisuals.replaceChildren();
+  const fleet = campaignState?.deployedSatellites ?? [];
+  document.querySelector("#campaign-fleet-empty").hidden = fleet.length > 0;
+  if (!fleet.some((item) => item.id === selectedDeploymentId)) selectedDeploymentId = null;
+
+  fleet.forEach((satellite, index) => {
+    const used = campaignState.usedDeploymentIds.includes(satellite.id);
+    const selected = satellite.id === selectedDeploymentId;
+    const status = campaignState.phase === "combat"
+      ? used ? "Used this turn" : "Available this turn" : "Standing by";
+    const label = `${satellite.name}, ${satellite.specialization}, ${status}`;
+
+    const marker = campaignButton(label, "select", satellite.id);
+    marker.className = "campaign-satellite-marker";
+    marker.setAttribute("aria-pressed", String(selected));
+    marker.textContent = "";
+    const accessibleName = document.createElement("span");
+    accessibleName.className = "sr-only";
+    accessibleName.textContent = label;
+    marker.append(accessibleName);
+    const ring = Math.floor(index / 10);
+    const ringCount = Math.min(10, fleet.length - ring * 10);
+    const angle = 2 * Math.PI * (index % 10) / ringCount - Math.PI / 2 + ring * 0.18;
+    const radius = ring % 2 === 0 ? 34 : 43;
+    marker.style.left = `${50 + radius * Math.cos(angle)}%`;
+    marker.style.top = `${50 + radius * Math.sin(angle)}%`;
+    const preview = makeSavedPreview(satellite);
+    preview.classList.add("campaign-satellite-shape");
+    marker.append(preview);
+    campaignVisuals.append(marker);
+
+    const item = document.createElement("li");
+    const select = campaignButton(label, "select", satellite.id);
+    select.setAttribute("aria-pressed", String(selected));
+    const listPreview = makeSavedPreview(satellite);
+    listPreview.classList.add("campaign-list-shape");
+    select.prepend(listPreview);
+    item.append(select);
+    campaignFleetList.append(item);
+  });
+
+  const selected = fleet.find((item) => item.id === selectedDeploymentId);
+  const availability = selected && campaignState.phase === "combat"
+    ? selectDeployedSatellite(campaignState, selected.id) : null;
+  const selection = document.querySelector("#campaign-selection");
+  const useButton = document.querySelector("#campaign-use-action");
+  if (selected) {
+    const role = selected.specialization;
+    selection.textContent = `${selected.name}: ${campaignActionNames[role]}. ` +
+      (campaignState.phase === "combat"
+        ? availability?.available ? "Available this turn." : "Already used this turn."
+        : "Actions are available during combat.");
+    useButton.textContent = campaignActionNames[role];
+    useButton.disabled = !availability?.available;
+  } else {
+    selection.textContent = "Select a deployed satellite to see its action.";
+    useButton.textContent = "Use selected action";
+    useButton.disabled = true;
+  }
+}
+
+function renderCampaignDesigns() {
+  campaignDesignList.replaceChildren();
+  document.querySelector("#campaign-design-empty").hidden = satellites.length > 0;
+  for (const design of satellites) {
+    const cost = calculateConstructionCost(design.components);
+    const operational = calculateSatellite(design.components).operational;
+    const ready = calculateMissionReadiness(design.components, design.specialization).missionReady;
+    const canDeploy = campaignState?.phase === "between-battles" &&
+      operational && ready && campaignState.credits >= cost;
+    const reason = !campaignState ? "Campaign unavailable" :
+      !operational ? "Not operational" : !ready ? "Not mission-ready" :
+      campaignState?.phase !== "between-battles" ? "Available between battles" :
+      campaignState.credits < cost ? "Insufficient credits" : "Ready to deploy";
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = design.name;
+    const detail = document.createElement("span");
+    detail.textContent = `${design.specialization} · ${cost} credits · ${reason}`;
+    const button = campaignButton(`Deploy ${design.name} for ${cost} credits`, "deploy", design.id);
+    button.disabled = !canDeploy;
+    item.append(name, detail, button);
+    campaignDesignList.append(item);
+  }
+}
+
+function renderCampaignHistory() {
+  campaignHistory.replaceChildren();
+  const events = campaignState?.combatHistory ?? [];
+  document.querySelector("#campaign-history-empty").hidden = events.length > 0;
+  const groups = [];
+  for (const event of events) {
+    if (event.kind === "battle-start" || groups.length === 0) groups.push([]);
+    groups.at(-1).push(event);
+  }
+  groups.forEach((group, groupIndex) => {
+    const revealed = group.some((event) =>
+      event.kind === "action" && event.specialization === "Reconnaissance") ||
+      (groupIndex === groups.length - 1 && Boolean(campaignState.activeThreat?.revealed));
+    for (const event of group) {
+      const item = document.createElement("li");
+      if (event.kind === "battle-start") {
+        item.textContent = `Level ${event.level}: ${revealed ? event.threatType : "Unidentified contact"} appeared.`;
+      } else if (event.kind === "action") {
+        const name = campaignState.deployedSatellites.find((sat) =>
+          sat.id === event.deploymentId)?.name ?? "Satellite";
+        item.textContent = `Turn ${event.turn}: ${name} used ${campaignActionNames[event.specialization]}.`;
+      } else {
+        const result = event.outcome === "victory"
+          ? ` Victory! +${event.rewardGranted} credits; next level unlocked.`
+          : event.outcome === "defeat" ? " Earth has fallen." : "";
+        item.textContent = revealed
+          ? `Turn ${event.turn}: ${event.threatType} took ${event.effectiveAttack} damage; ` +
+            `${event.remainingResistance} resistance left. Earth lost ${event.earthDamage} HP.` + result
+          : `Turn ${event.turn}: Earth lost ${event.earthDamage} HP.` + result;
+      }
+      campaignHistory.append(item);
+    }
+  });
+}
+
+function renderRepairPrice() {
+  const amount = repairAmount.valueAsNumber;
+  const valid = Number.isSafeInteger(amount) && amount >= 1;
+  const cost = valid ? calculateRepairCost(amount) : 0;
+  document.querySelector("#campaign-repair-price").textContent = valid
+    ? `Cost: ${cost} credits` +
+      (campaignState?.phase === "between-battles" && campaignState.credits < cost
+        ? " · Insufficient credits" : "")
+    : "Enter a whole number of health points.";
+  document.querySelector("#campaign-repair").disabled = !valid ||
+    campaignState?.phase !== "between-battles" || campaignState.earthHealth === 100 ||
+    amount > 100 - campaignState.earthHealth ||
+    campaignState.credits < cost;
+}
+
+function renderCampaign() {
+  const state = campaignState;
+  document.querySelector("#campaign-level").textContent = state ? String(state.level) : "—";
+  document.querySelector("#campaign-credits").textContent = state ? String(state.credits) : "—";
+  document.querySelector("#campaign-phase").textContent = state
+    ? { "between-battles": "Between battles", combat: "Combat", defeated: "Defeated" }[state.phase]
+    : "Unavailable";
+  document.querySelector("#earth-health-text").textContent = state ? `${state.earthHealth} / 100` : "—";
+  document.querySelector("#earth-health-bar").value = state?.earthHealth ?? 0;
+  const threat = state?.activeThreat;
+  const revealed = Boolean(threat?.revealed);
+  const last = state?.combatHistory.at(-1);
+  document.querySelector("#campaign-threat-status").textContent = !state
+    ? "Campaign data is unavailable. Restart after confirming to create a new campaign."
+    : state.phase === "defeated"
+      ? `Earth has fallen to ${revealed ? threat.type : "an unidentified contact"}. Restart the campaign to play again.`
+    : threat ? revealed
+      ? `${threat.type} · ${threat.incomingDamage} incoming damage · ${threat.reward} credit reward`
+      : "Unidentified contact. Use Reconnaissance to reveal its details."
+    : last?.kind === "turn" && last.outcome === "victory"
+      ? `Victory! Level ${state.level} unlocked. Earth health carries forward.`
+      : "No active threat. Deploy an Attack satellite, then start a battle.";
+  document.querySelector("#campaign-turn").textContent = state?.activeThreat
+    ? `Turn ${state.turnNumber}` : "";
+  document.querySelector("#campaign-resistance").hidden = !revealed;
+  document.querySelector("#enemy-resistance-text").textContent = revealed
+    ? `${threat.remainingResistance} / ${threat.resistance}` : "";
+  document.querySelector("#enemy-resistance-bar").max = threat?.resistance ?? 1;
+  document.querySelector("#enemy-resistance-bar").value = revealed ? threat.remainingResistance : 0;
+  document.querySelector("#campaign-threat-marker").hidden = !threat;
+  document.querySelector("#campaign-start").disabled = state?.phase !== "between-battles" ||
+    !state.deployedSatellites.some((item) => item.specialization === "Attack");
+  document.querySelector("#campaign-end-turn").disabled = state?.phase !== "combat";
+  repairAmount.max = String(state ? 100 - state.earthHealth : 100);
+  renderCampaignFleet();
+  renderCampaignDesigns();
+  renderCampaignHistory();
+  renderRepairPrice();
+}
+
+function saveCampaignAction(result, successText) {
+  if (!result.ok) {
+    showCampaignMessage(result.reason, true);
+    return;
+  }
+  const saved = saveCampaignState(browserStorage, campaignState, result.state);
+  campaignState = saved.state;
+  renderCampaign();
+  showCampaignMessage(saved.ok ? successText : saved.reason, !saved.ok);
+}
+
+document.querySelector("#show-manual-mode").addEventListener("click", () => {
+  document.querySelector("#manual-defense-mode").hidden = false;
+  document.querySelector("#campaign-mode").hidden = true;
+  document.querySelector("#show-manual-mode").setAttribute("aria-pressed", "true");
+  document.querySelector("#show-campaign-mode").setAttribute("aria-pressed", "false");
+});
+
+document.querySelector("#show-campaign-mode").addEventListener("click", () => {
+  document.querySelector("#manual-defense-mode").hidden = true;
+  document.querySelector("#campaign-mode").hidden = false;
+  document.querySelector("#show-manual-mode").setAttribute("aria-pressed", "false");
+  document.querySelector("#show-campaign-mode").setAttribute("aria-pressed", "true");
+});
+
+campaignDesignList.addEventListener("click", (event) => {
+  const button = event.target.closest('button[data-action="deploy"]');
+  if (!button || !campaignState) return;
+  const design = satellites.find((item) => item.id === button.dataset.id);
+  if (design) saveCampaignAction(deploySatellite(campaignState, design), `${design.name} deployed.`);
+});
+
+function selectCampaignSatellite(event) {
+  const button = event.target.closest('button[data-action="select"]');
+  if (!button || !campaignState) return;
+  const inBattlefield = campaignVisuals.contains(button);
+  const satellite = campaignState.deployedSatellites.find((item) => item.id === button.dataset.id);
+  if (!satellite) return showCampaignMessage("Deployed satellite was not found", true);
+  selectedDeploymentId = button.dataset.id;
+  renderCampaignFleet();
+  const list = inBattlefield ? campaignVisuals : campaignFleetList;
+  [...list.querySelectorAll('button[data-action="select"]')]
+    .find((item) => item.dataset.id === selectedDeploymentId)?.focus();
+  showCampaignMessage(`${satellite.name} selected.`);
+}
+
+campaignFleetList.addEventListener("click", selectCampaignSatellite);
+campaignVisuals.addEventListener("click", selectCampaignSatellite);
+document.querySelector("#campaign-use-action").addEventListener("click", () => {
+  if (!campaignState || !selectedDeploymentId) return;
+  const chosen = campaignState.deployedSatellites.find((item) => item.id === selectedDeploymentId);
+  saveCampaignAction(useSatelliteAction(campaignState, selectedDeploymentId),
+    `${chosen?.name ?? "Satellite"} used ${campaignActionNames[chosen?.specialization] ?? "its action"}.`);
+});
+document.querySelector("#campaign-start").addEventListener("click", () => {
+  if (campaignState) saveCampaignAction(startBattle(campaignState), `Level ${campaignState.level} battle started.`);
+});
+document.querySelector("#campaign-end-turn").addEventListener("click", () => {
+  if (!campaignState) return;
+  const result = endTurn(campaignState);
+  const text = result.summary?.outcome === "victory"
+    ? `Victory! ${result.summary.rewardGranted} credits awarded. Level ${result.state.level} unlocked.`
+    : result.summary?.outcome === "defeat" ? "Earth has fallen. Campaign defeated."
+    : `Turn resolved. Earth lost ${result.summary?.earthDamage ?? 0} health.`;
+  saveCampaignAction(result, text);
+});
+repairAmount.addEventListener("input", renderRepairPrice);
+document.querySelector("#campaign-repair").addEventListener("click", () => {
+  if (!campaignState) return;
+  const amount = repairAmount.valueAsNumber;
+  const result = repairEarth(campaignState, amount);
+  saveCampaignAction(result, `Earth repaired by ${amount} health for ${result.cost} credits.`);
+});
+document.querySelector("#campaign-restart").addEventListener("click", () => {
+  if (!window.confirm("Restart the campaign? All campaign progress and deployments will be lost. Saved designs stay available.")) return;
+  const result = resetCampaignState(browserStorage, campaignState, true);
+  if (result.ok) {
+    campaignState = result.state;
+    selectedDeploymentId = null;
+    renderCampaign();
+  }
+  showCampaignMessage(result.ok ? "Campaign restarted." : result.reason, !result.ok);
 });
 
 function selectOrbitalSatellite(id) {
@@ -831,5 +1131,8 @@ if (loaded.ok) {
 } else {
   showStorageMessage(loaded.reason, true);
 }
+const loadedCampaign = loadCampaignState(browserStorage);
+if (loadedCampaign.ok) campaignState = loadedCampaign.state;
 renderSavedSatellites();
+if (!loadedCampaign.ok) showCampaignMessage(loadedCampaign.reason, true);
 showMessage("Choose a component to start building.");

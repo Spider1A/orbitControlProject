@@ -120,6 +120,8 @@
             <dd><output id="energy-consumption">—</output></dd>
             <dt>Stored energy capacity</dt>
             <dd><output id="stored-energy">—</output></dd>
+            <dt>Construction cost</dt>
+            <dd><output id="construction-cost"></output></dd>
             <dt>Operational status</dt>
             <dd><output id="operational-status">—</output></dd>
             <dt>Mission readiness</dt>
@@ -204,8 +206,12 @@
 
       <section id="defense-center" aria-labelledby="defense-heading">
         <h2 id="defense-heading">Defense Center</h2>
-        <p>Manual response planning for fictional extraterrestrial threats.</p>
-        <div class="defense-layout">
+        <p>Choose the manual simulator or your persistent strategy campaign.</p>
+        <div class="defense-mode-controls" role="group" aria-label="Defense mode">
+          <button id="show-manual-mode" type="button" aria-pressed="true">Manual simulator</button>
+          <button id="show-campaign-mode" type="button" aria-pressed="false">Strategy campaign</button>
+        </div>
+        <div id="manual-defense-mode" class="defense-layout">
           <section aria-labelledby="fleet-defense-heading">
             <h3 id="fleet-defense-heading">Fleet readiness</h3>
             <dl id="defense-totals">
@@ -247,6 +253,72 @@
             <p id="response-result" role="status" aria-live="polite"></p>
           </section>
         </div>
+        <section id="campaign-mode" aria-labelledby="campaign-heading" hidden>
+          <h3 id="campaign-heading">Strategy campaign</h3>
+          <p id="campaign-message" role="status" aria-live="polite"></p>
+          <div class="campaign-summary" aria-label="Campaign resources">
+            <p>Level <output id="campaign-level">1</output></p>
+            <p>Orbital credits <output id="campaign-credits">200</output></p>
+            <p>Phase <output id="campaign-phase">Between battles</output></p>
+            <div class="campaign-health">
+              <label for="earth-health-bar">Earth health: <output id="earth-health-text">100 / 100</output></label>
+              <progress id="earth-health-bar" max="100" value="100">100%</progress>
+            </div>
+          </div>
+          <div class="campaign-layout">
+            <section class="campaign-battle-panel" aria-labelledby="battlefield-heading">
+              <h4 id="battlefield-heading">Battlefield</h4>
+              <p id="campaign-threat-status">No active threat. Deploy an Attack satellite, then start a battle.</p>
+              <div id="campaign-resistance" class="campaign-health" hidden>
+                <label for="enemy-resistance-bar">Enemy resistance: <output id="enemy-resistance-text"></output></label>
+                <progress id="enemy-resistance-bar" max="20" value="20"></progress>
+              </div>
+              <p id="campaign-turn"></p>
+              <div id="campaign-battlefield" role="group" aria-label="Deployed satellites around Earth">
+                <div class="campaign-orbit-ring" aria-hidden="true"></div>
+                <div id="campaign-earth" aria-hidden="true">
+                  <span class="continent continent-one"></span>
+                  <span class="continent continent-two"></span>
+                  <span class="continent continent-three"></span>
+                  <span class="continent continent-four"></span>
+                  <span class="cloud-band cloud-band-one"></span>
+                  <span class="cloud-band cloud-band-two"></span>
+                </div>
+                <div id="campaign-battlefield-satellites"></div>
+                <div id="campaign-threat-marker" aria-hidden="true" hidden>!</div>
+              </div>
+              <div class="campaign-controls">
+                <button id="campaign-start" type="button">Start battle</button>
+                <button id="campaign-end-turn" type="button">End turn</button>
+              </div>
+            </section>
+            <section aria-labelledby="campaign-fleet-heading">
+              <h4 id="campaign-fleet-heading">Deployed fleet</h4>
+              <p id="campaign-fleet-empty">No satellites deployed.</p>
+              <ul id="campaign-fleet-list"></ul>
+              <p id="campaign-selection">Select a deployed satellite to see its action.</p>
+              <button id="campaign-use-action" type="button" disabled>Use selected action</button>
+            </section>
+            <section aria-labelledby="campaign-deploy-heading">
+              <h4 id="campaign-deploy-heading">Deploy a saved design</h4>
+              <p>Designs are free to edit. Each deployment spends its listed credits and creates a separate copy.</p>
+              <p id="campaign-design-empty" hidden>No saved designs available.</p>
+              <ul id="campaign-design-list"></ul>
+              <div class="campaign-repair">
+                <label for="campaign-repair-amount">Repair Earth by health points</label>
+                <input id="campaign-repair-amount" type="number" min="1" max="100" step="1" value="1">
+                <p id="campaign-repair-price">Cost: 1 credit</p>
+                <button id="campaign-repair" type="button">Repair Earth</button>
+              </div>
+            </section>
+            <section aria-labelledby="campaign-history-heading">
+              <h4 id="campaign-history-heading">Combat history</h4>
+              <p id="campaign-history-empty">No battles yet.</p>
+              <ol id="campaign-history"></ol>
+              <button id="campaign-restart" type="button">Restart campaign</button>
+            </section>
+          </div>
+        </section>
       </section>
     </main>
     <script type="module" src="ui.js"></script>

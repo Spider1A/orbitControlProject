@@ -2,9 +2,9 @@
 
 ## 1. Purpose and scope
 
-OrbitControl is a fictional, single-user satellite builder and defense simulator. A user assembles a satellite on a two-dimensional grid, customizes its appearance and specialization, saves it, views a fleet around Earth, and manually responds to fictional extraterrestrial threats. A persistent, turn-based space strategy campaign is **planned** in section 14; it is not part of the current application. The figures and operational checks below are game rules, not real aerospace calculations.
+OrbitControl is a fictional, single-user satellite builder and defense simulator. A user assembles a satellite on a two-dimensional grid, customizes its appearance and specialization, saves it, views a fleet around Earth, and manually responds to fictional extraterrestrial threats. A separate persistent, turn-based space strategy campaign is defined in section 14 and available in the Defense Center. The figures and operational checks below are game rules, not real aerospace calculations.
 
-Use plain HTML, CSS, and JavaScript without frameworks for both current and planned features. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, or real orbital simulation is required. **Keep the entire application in 2D**, including Earth, satellites, the builder, and threat visuals; use simple HTML and CSS shapes or flat images, not 3D rendering or perspective. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
+Use plain HTML, CSS, and JavaScript without frameworks. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, or real orbital simulation is required. **Keep the entire application in 2D**, including Earth, satellites, the builder, and threat visuals; use simple HTML and CSS shapes or flat images, not 3D rendering or perspective. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
 
 ## 2. Navigation and main sections
 
@@ -14,7 +14,7 @@ Provide a navigation menu with exactly these five main sections, in this order:
 2. **Satellite Builder:** the existing 2D grid, component controls, appearance controls, specialization selector, simulation results, and save action.
 3. **Orbital Dashboard:** the large 2D Earth and animated satellite overview described below.
 4. **My Satellites:** the saved satellite list with edit and delete actions.
-5. **Defense Center:** the current manual threat scan, fleet defense totals, and response controls; the planned campaign battlefield may be a separate view within this section (section 14), without adding a sixth main navigation section.
+5. **Defense Center:** the manual threat scan, fleet defense totals, and response controls, plus a separate campaign battlefield view (section 14), without a sixth main navigation section.
 
 Each navigation item should lead to its section on desktop and mobile. The Overview and Orbital Dashboard may show the same fleet data in different levels of detail, but remain distinct sections.
 
@@ -115,7 +115,7 @@ Hull modules add weight but produce no energy, consume no energy, store no energ
 
 ## 9. Defense Center and fictional threats
 
-The **current** Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Recalculate operational status and mission readiness from each saved satellite's current components for every scan and response. Unsaved designs contribute nothing. The planned campaign in section 14 has its own state and rules; playing either mode must not advance or reward the other.
+The manual Defense Center mode is a session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Recalculate operational status and mission readiness from each saved satellite's current components for every scan and response. Unsaved designs contribute nothing. The campaign in section 14 has its own state and rules; playing either mode must not advance or reward the other.
 
 - Show the count of saved, operational, mission-ready Reconnaissance satellites, the number of eligible Communication and Scientific satellites, and the fleet's defense and attack points. Each eligible Protection satellite adds **30 base defense points**; each eligible Attack satellite adds **40 base attack points**. A satellite contributes its role once regardless of extra qualifying components.
 - If at least one saved Communication satellite is operational and mission-ready, add **10 coordination points once per fleet** to each **nonzero** base defense and attack total. Apply the bonus separately to the two totals: a zero defense or attack total stays zero. Two or more eligible Communication satellites do not stack the bonus. Communication contributes no base points.
@@ -165,10 +165,12 @@ For Raider Craft, two eligible Protection satellites give 60 base defense and on
 - `style.css`: responsive layout, 2D grid, component visuals, color preview, and 2D Earth and satellite animations.
 - `simulation.js`: component values (including both hull modules), grid and component validation, triangle rotation validation, color mixing, satellite calculations, specialization and mission-readiness checks, and pure fleet/defense calculations. Keep this independent of the page and browser storage.
 - `storage.js`: first-launch examples, loading, saving, updating, and deleting satellites and their specializations in `localStorage`.
-- `ui.js`: navigation, drag and drop, click/tap placement, form controls, screen updates, orbital markers, manual threat actions, and dashboard rendering. Use `textContent` for user-provided text.
+- `campaign.js`: pure construction prices, deployment, levels, repairs, and turn-based combat rules.
+- `campaign-storage.js`: validated campaign load, save, initialization, and reset under a separate versioned key.
+- `ui.js`: navigation, drag and drop, click/tap placement, form controls, screen updates, orbital markers, manual threat actions, campaign controls, and dashboard rendering. Use `textContent` for user-provided text.
 - `tests/`: unit tests for the business rules. A small JavaScript test runner is sufficient; avoid a large toolchain.
 
-Use simple JavaScript objects and arrays for component positions and saved satellites. Keep the three JavaScript files' responsibilities distinct, with business rules callable without the UI.
+Use simple JavaScript objects and arrays for component positions and saved satellites. Keep the JavaScript files' responsibilities distinct, with business rules callable without the UI.
 
 ## 12. Required unit tests
 
@@ -197,13 +199,13 @@ Tests should assert the expected numeric values and status reasons in the worked
 
 - No real mass, thrust, power, battery discharge, sunlight cycle, orbit mechanics, collisions, or launch physics are simulated.
 - The orbital dashboard is an animated 2D visual overview, not a live tracker. Its motion has no simulation effect.
-- The current manual Defense Center uses fixed fictional points. Its response has no damage, resource cost, or persistent campaign state. The separate campaign planned in section 14 will add those game mechanics without changing this mode.
+- The manual Defense Center uses fixed fictional points. Its response has no damage, resource cost, or persistent campaign state. The separate campaign in section 14 adds those game mechanics without changing this mode.
 - Data stays in one browser profile and may disappear if local storage is cleared. There is no synchronization, export, or sharing.
 - The 8 × 8 grid, fixed core, one-cell components, logo size limit, and fixed component values keep the first version small. They may be changed in a later version, but are part of this specification for the initial application.
 
-## 14. Planned space strategy campaign — not implemented
+## 14. Space strategy campaign
 
-This section defines a **future** campaign. Keep sections 2–9 and their existing tests intact. The saved design list and animated orbital dashboard remain available; the campaign uses separately deployed copies of saved designs. The current manual Defense Center remains a sandbox with its original scan order, points, and session-only state. Campaign actions must never change those manual-mode results. All campaign values are fictional integers.
+This section defines the campaign. Keep sections 2–9 and their existing tests intact. The saved design list and animated orbital dashboard remain available; the campaign uses separately deployed copies of saved designs. The manual Defense Center remains a sandbox with its original scan order, points, and session-only state. Campaign actions must never change those manual-mode results. All campaign values are fictional integers.
 
 ### 14.1 Economy and deployment
 
@@ -290,7 +292,7 @@ Store campaign data under a **separate versioned `localStorage` key** from saved
 
 Offer **Restart campaign** only after confirmation. It resets campaign credits, level, Earth health, deployments, combat state, and history, but does **not** delete saved designs or reset the manual Defense Center. A canceled restart changes nothing. A confirmed restart that cannot be saved must report failure and retain the prior campaign state.
 
-Plan a responsive, entirely 2D battlefield inside the Defense Center: Earth, the current threat, assembled deployed satellites, Earth and threat health bars, credits and level, cost and Deploy controls, repair and battle controls, selected-satellite actions, available/used action states, and a readable combat history. Hide the threat's health bar and numeric details until Reconnaissance reveals them. Use labels and text as well as color for health and status. Support click, tap, and keyboard selection. On mobile, stack panels without horizontal page scrolling; respect reduced-motion preferences. Display user-provided names with `textContent`. Keep the existing five main navigation sections and the current manual simulation available as a separate Defense Center view. A small pure `campaign.js` can hold the new formulas and state transitions; `storage.js` handles persistence and `ui.js` handles rendering and input. Do not introduce a framework or server.
+Use a responsive, entirely 2D battlefield inside the Defense Center: Earth, the current threat, assembled deployed satellites, Earth and threat health bars, credits and level, cost and Deploy controls, repair and battle controls, selected-satellite actions, available/used action states, and a readable combat history. Hide the threat's health bar and numeric details until Reconnaissance reveals them. Use labels and text as well as color for health and status. Support click, tap, and keyboard selection. On mobile, stack panels without horizontal page scrolling; respect reduced-motion preferences. Display user-provided names with `textContent`. Keep the existing five main navigation sections and the current manual simulation available as a separate Defense Center view. A small pure `campaign.js` holds the formulas and state transitions; `campaign-storage.js` handles campaign persistence, `storage.js` handles saved designs, and `ui.js` handles rendering and input. Do not introduce a framework or server.
 
 ### 14.7 Campaign edge cases and required tests
 
@@ -306,6 +308,6 @@ Add unit tests for every campaign business rule, using a storage substitute rath
 - Earth damage persisting after victory; repairs of 1, 2, and 12 health points; full-health, insufficient-credit, invalid-amount, in-battle, and post-defeat repair rejection; and deployments between battles.
 - Duplicate End turn or victory handling without duplicate rewards; credit and state preservation on storage errors; first launch versus reload; mid-turn reload with used actions and revealed information; malformed campaign data; restart confirmed, canceled, or failed to save; and preservation of saved designs through restart.
 
-Also review the planned interface on desktop and mobile for keyboard and touch actions, readable hidden/revealed information, status beyond color, history readability, and reduced motion. These are presentation checks, not substitutes for business-rule unit tests.
+Also review the interface on desktop and mobile for keyboard and touch actions, readable hidden/revealed information, status beyond color, history readability, and reduced motion. These are presentation checks, not substitutes for business-rule unit tests.
 
 **Campaign limitations:** Each threat has only the single deterministic modifier above; there are no random or hidden special attacks. Satellite damage and repair use fixed fictional points; there is no orbital physics, satellite destruction, multiplayer, server synchronization, or protection against a person manually editing their own browser storage. The combat history retains only its most recent 50 events.

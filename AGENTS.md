@@ -18,8 +18,10 @@ The repository is a single-page application with plain HTML, CSS, and JavaScript
 | `style.css` | Responsive space-themed layout, 2D grid and component artwork, satellite previews, Earth and orbital animation, and reduced-motion styling. |
 | `simulation.js` | Browser-independent component values, grid actions, triangle rotation, color mixing, logo file checks, satellite calculations, mission readiness, and fleet and threat rules. No DOM or browser storage access. |
 | `storage.js` | Saved satellite validation, first-launch examples, and load/save/edit/delete operations using browser `localStorage` through a passed storage object. |
-| `ui.js` | DOM events and rendering for the builder, appearance controls, saved satellites, orbital dashboard, and manual Defense Center; calls `simulation.js` and `storage.js`. |
-| `tests/*.test.mjs` | Node unit tests for simulation, grid, structural modules, color, logos, storage, and defense rules. |
+| `campaign.js` | Pure campaign prices, deployment, levels, repairs, and turn-based combat rules. No DOM or browser storage access. |
+| `campaign-storage.js` | Validation and persistence of campaign progress under its own versioned storage key. Handles initialization, save failures, loading, and confirmed resets. |
+| `ui.js` | DOM events and rendering for the builder, appearance controls, saved satellites, orbital dashboard, manual Defense Center, and campaign battlefield; calls the simulation, campaign, and storage modules. |
+| `tests/*.test.mjs` | Node unit tests for simulation, grid, structural modules, color, logos, storage, manual defense, campaign rules, and campaign persistence. |
 | `LICENSE` | Repository license. |
 
 ## Coding conventions
@@ -27,6 +29,7 @@ The repository is a single-page application with plain HTML, CSS, and JavaScript
 - Use plain HTML, CSS, and JavaScript. Keep the project small enough for a beginner to read and run without a large build setup.
 - Use clear names, small functions, and simple objects and arrays. Add comments where a rule is not obvious; avoid unnecessary abstraction.
 - Keep simulation logic, user interface code, and storage code in their respective JavaScript files. Make business rules testable without a browser page.
+- Keep campaign state transitions in `campaign.js` and campaign persistence in `campaign-storage.js`. The UI must save each successful action before showing its new state. Keep the saved-design storage key separate from the campaign key.
 - Keep operational status separate from specialization mission readiness. Recalculate both from components when displaying saved satellites or fleet roles.
 - Use `textContent` when displaying user-provided text. Validate names, logos, grid actions, and stored data as required by the specification.
 - Preserve the interactive 2D grid and drag and drop. Support click/tap placement and a responsive desktop and mobile layout.

@@ -275,7 +275,8 @@ main > section,
 .orbit-ring-middle { --ring-size: 68%; }
 .orbit-ring-outer { --ring-size: 76%; }
 
-#earth {
+#earth,
+#campaign-earth {
   position: relative;
   z-index: 1;
   width: clamp(112px, 17vw, 184px);
@@ -290,7 +291,8 @@ main > section,
     0 0 0 7px rgb(83 194 228 / 12%), 0 0 42px rgb(60 177 230 / 45%);
 }
 
-#earth::after {
+#earth::after,
+#campaign-earth::after {
   position: absolute;
   inset: 0;
   border-radius: 50%;
@@ -1300,6 +1302,41 @@ button:disabled {
 }
 
 /* Manual defense center */
+.defense-mode-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.defense-mode-controls button,
+.campaign-controls button,
+#campaign-use-action,
+#campaign-repair,
+#campaign-restart,
+#campaign-design-list button,
+#campaign-fleet-list button {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: #10243a;
+  color: var(--text);
+}
+
+.defense-mode-controls button[aria-pressed="true"],
+#campaign-start,
+#campaign-use-action {
+  border-color: var(--cyan);
+  background: linear-gradient(90deg, #176988, #235a9b);
+}
+
+#manual-defense-mode[hidden],
+#campaign-mode[hidden],
+#campaign-resistance[hidden],
+#campaign-threat-marker[hidden] {
+  display: none;
+}
+
 .defense-layout {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1367,6 +1404,210 @@ button:disabled {
   margin: 0.8rem 0 0;
 }
 
+/* Persistent campaign battlefield */
+#campaign-mode {
+  min-width: 0;
+}
+
+#campaign-message {
+  min-height: 1.5em;
+  color: #80e7ad;
+}
+
+#campaign-message.is-error { color: #ff9a9a; }
+
+.campaign-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.campaign-summary > * {
+  min-width: 0;
+  margin: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: #0b2037;
+}
+
+.campaign-summary output,
+.campaign-health output { color: var(--cyan); font-weight: 700; }
+.campaign-summary p output { display: block; font-size: 1.3rem; }
+
+.campaign-health progress {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  margin-top: 0.3rem;
+  accent-color: #69d6a0;
+}
+
+#enemy-resistance-bar { accent-color: #ff9a9a; }
+
+.campaign-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  gap: 1rem;
+}
+
+.campaign-layout > section {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: #0b2037;
+}
+
+.campaign-layout h4 {
+  margin: 0 0 0.7rem;
+  color: var(--cyan);
+}
+
+#campaign-battlefield {
+  position: relative;
+  width: 100%;
+  min-height: 320px;
+  aspect-ratio: 1.4;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background:
+    radial-gradient(circle at center, #1a3b5d, #0b2139 49%, #071727 85%);
+}
+
+#campaign-battlefield::before {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#bce9f5 1px, transparent 2px);
+  background-size: 57px 53px;
+  opacity: 0.3;
+  content: "";
+}
+
+.campaign-orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 68%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(102 228 242 / 25%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#campaign-earth {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(88px, 20%, 150px);
+  transform: translate(-50%, -50%);
+}
+
+#campaign-battlefield-satellites {
+  position: absolute;
+  inset: 0;
+}
+
+.campaign-satellite-marker {
+  position: absolute;
+  z-index: 2;
+  width: clamp(52px, 11%, 88px);
+  aspect-ratio: 1;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 0 6px rgb(102 228 242 / 55%));
+}
+
+.campaign-satellite-marker:hover,
+.campaign-satellite-marker[aria-pressed="true"] {
+  filter: drop-shadow(0 0 9px var(--cyan));
+}
+
+.campaign-satellite-marker[aria-pressed="true"] {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.campaign-satellite-shape { width: 100%; }
+
+#campaign-threat-marker {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  display: grid;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid #ff9a9a;
+  border-radius: 50%;
+  background: #54283b;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 0 18px rgb(255 100 120 / 30%);
+}
+
+.campaign-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+#campaign-fleet-list,
+#campaign-design-list,
+#campaign-history {
+  max-height: 20rem;
+  padding-left: 1.35rem;
+  overflow: auto;
+}
+
+#campaign-fleet-list li,
+#campaign-design-list li,
+#campaign-history li { margin-bottom: 0.6rem; }
+
+#campaign-fleet-list button[aria-pressed="true"] { border-color: var(--cyan); }
+#campaign-fleet-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.campaign-list-shape {
+  flex: none;
+  width: 64px;
+}
+
+#campaign-design-list strong,
+#campaign-design-list span { display: block; overflow-wrap: anywhere; }
+#campaign-design-list button { margin-top: 0.35rem; }
+#campaign-history { color: var(--muted); }
+
+.campaign-repair {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+#campaign-repair-amount {
+  width: 100%;
+  padding: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #08192b;
+  color: var(--text);
+}
+
+#campaign-repair-price { margin: 0.55rem 0; }
+
 /* Smaller desktops and tablets */
 @media (max-width: 1200px) {
   #builder {
@@ -1388,6 +1629,8 @@ button:disabled {
   .defense-layout {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .campaign-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Mobile layout */
@@ -1442,6 +1685,8 @@ button:disabled {
   .defense-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  #campaign-battlefield { min-height: 250px; aspect-ratio: 1; }
 
   #construction-grid {
     width: 100%;
