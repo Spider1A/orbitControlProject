@@ -6,26 +6,29 @@ Read and follow [docs/specificatie.md](docs/specificatie.md) before changing thi
 
 ## Project structure and file responsibilities
 
-The repository currently has documentation only. The application files below are planned by the specification; do not treat them as existing until they are created.
+The repository is a single-page application with plain HTML, CSS, and JavaScript. These paths exist in the current project:
 
 | Path | Responsibility |
 | --- | --- |
-| `README.md` | Brief public overview, intended users, and planned features. |
-| `AGENTS.md` | Working instructions for future contributors and agents. |
+| `README.md` | Public overview of the purpose, audience, current features, and limitations. |
+| `AGENTS.md` | Project structure and working conventions for contributors and agents. |
 | `docs/specificatie.md` | Detailed product and simulation specification. |
-| `index.html` (planned) | Builder controls, results, and dashboard markup. |
-| `style.css` (planned) | Responsive layout, grid, component visuals, color preview, and dashboard styling. |
-| `simulation.js` (planned) | Component values, placement rules, color mixing, calculations, and operational checks; no DOM or storage access. |
-| `storage.js` (planned) | First-launch examples and browser storage operations, including save, load, update, and delete. |
-| `ui.js` (planned) | Drag and drop, click/tap placement, form controls, screen updates, and dashboard rendering. |
-| `tests/` (planned) | Unit tests for every business rule, including boundaries and edge cases. |
+| `docs/beslissingen/` | Technical decision records for the 2D grid, JavaScript module boundaries, and browser storage. |
+| `index.html` | Semantic markup for the five navigation sections, builder, results, saved satellites, orbital dashboard, and Defense Center; loads `ui.js` as a module. |
+| `style.css` | Responsive space-themed layout, 2D grid and component artwork, satellite previews, Earth and orbital animation, and reduced-motion styling. |
+| `simulation.js` | Browser-independent component values, grid actions, triangle rotation, color mixing, logo file checks, satellite calculations, mission readiness, and fleet and threat rules. No DOM or browser storage access. |
+| `storage.js` | Saved satellite validation, first-launch examples, and load/save/edit/delete operations using browser `localStorage` through a passed storage object. |
+| `ui.js` | DOM events and rendering for the builder, appearance controls, saved satellites, orbital dashboard, and manual Defense Center; calls `simulation.js` and `storage.js`. |
+| `tests/*.test.mjs` | Node unit tests for simulation, grid, structural modules, color, logos, storage, and defense rules. |
+| `LICENSE` | Repository license. |
 
-## Coding conventions for future implementation
+## Coding conventions
 
 - Use plain HTML, CSS, and JavaScript. Keep the project small enough for a beginner to read and run without a large build setup.
 - Use clear names, small functions, and simple objects and arrays. Add comments where a rule is not obvious; avoid unnecessary abstraction.
 - Keep simulation logic, user interface code, and storage code in their respective JavaScript files. Make business rules testable without a browser page.
+- Keep operational status separate from specialization mission readiness. Recalculate both from components when displaying saved satellites or fleet roles.
 - Use `textContent` when displaying user-provided text. Validate names, logos, grid actions, and stored data as required by the specification.
 - Preserve the interactive 2D grid and drag and drop. Support click/tap placement and a responsive desktop and mobile layout.
-- Write unit tests for every business rule, including normal, boundary, and edge cases specified in `docs/specificatie.md`. Run relevant tests after changes and report only results actually observed.
+- Write unit tests for every business rule, including normal, boundary, and edge cases specified in `docs/specificatie.md`. Run relevant tests with Node's test runner after behavior changes and report only results actually observed.
 - Keep README and specification wording accurate as the project changes. State clearly what is planned and what is implemented.
