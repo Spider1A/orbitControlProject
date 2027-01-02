@@ -17,16 +17,10 @@ export function countComponents(components) {
     throw new TypeError("Components must be an array");
   }
 
-  const counts = {
-    core: 1,
-    "solar-panel": 0,
-    thruster: 0,
-    battery: 0,
-    antenna: 0,
-    camera: 0,
-    "square-hull": 0,
-    "triangular-hull": 0
-  };
+  const counts = {};
+  for (const type of Object.keys(COMPONENT_VALUES)) {
+    counts[type] = type === "core" ? 1 : 0;
+  }
 
   for (const component of components) {
     const type = component?.type;
