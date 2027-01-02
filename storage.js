@@ -18,6 +18,88 @@ const defaultAppearance = {
   logo: null
 };
 
+function readUint32(bytes, offset) {
+  return ((bytes.charCodeAt(offset) * 0x1000000) +
+    (bytes.charCodeAt(offset + 1) << 16) +
+    (bytes.charCodeAt(offset + 2) << 8) + bytes.charCodeAt(offset + 3)) >>> 0;
+}
+
+// PNG chunks contain a length, four-letter type, data, and a four-byte CRC.
+function hasCompletePngStructure(bytes) {
+  if (!bytes.startsWith("\x89PNG\r\n\x1a\n")) return false;
+  let offset = 8;
+  let sawHeader = false;
+  let sawImageData = false;
+  while (offset + 12 <= bytes.length) {
+    const length = readUint32(bytes, offset);
+    if (length > bytes.length - offset - 12) return false;
+    const type = bytes.slice(offset + 4, offset + 8);
+    if (!sawHeader) {
+      if (type !== "IHDR" || length !== 13) return false;
+      const width = readUint32(bytes, offset + 8);
+      const height = readUint32(bytes, offset + 12);
+      if (width === 0 || height === 0) return false;
+      sawHeader = true;
+    } else if (type === "IHDR") {
+      return false;
+    }
+    if (type === "IDAT") sawImageData = sawImageData || length > 0;
+    offset += length + 12;
+    if (type === "IEND") return length === 0 && sawImageData && offset === bytes.length;
+  }
+  return false;
+}
+
+// Walk JPEG segments and scan data; a matching start and end alone is not enough.
+function hasCompleteJpegStructure(bytes) {
+  if (bytes.length < 4 || bytes.charCodeAt(0) !== 255 || bytes.charCodeAt(1) !== 216) {
+    return false;
+  }
+  let offset = 2;
+  let sawFrame = false;
+  let sawScan = false;
+  while (offset < bytes.length) {
+    if (bytes.charCodeAt(offset) !== 255) return false;
+    while (offset < bytes.length && bytes.charCodeAt(offset) === 255) offset += 1;
+    if (offset >= bytes.length) return false;
+    const marker = bytes.charCodeAt(offset++);
+    if (marker === 217) return sawFrame && sawScan && offset === bytes.length; // EOI
+    if (marker === 0 || marker === 216 || (marker >= 208 && marker <= 215)) return false;
+    if (marker === 1) continue; // Standalone TEM marker
+    if (offset + 2 > bytes.length) return false;
+    const length = bytes.charCodeAt(offset) * 256 + bytes.charCodeAt(offset + 1);
+    if (length < 2 || length > bytes.length - offset) return false;
+    const isFrame = marker >= 192 && marker <= 207 && ![196, 200, 204].includes(marker);
+    if (isFrame) {
+      if (length < 8 ||
+          bytes.charCodeAt(offset + 3) * 256 + bytes.charCodeAt(offset + 4) === 0 ||
+          bytes.charCodeAt(offset + 5) * 256 + bytes.charCodeAt(offset + 6) === 0) return false;
+      sawFrame = true;
+    }
+    if (marker === 218 && (!sawFrame || length < 6)) return false; // SOS
+    offset += length;
+    if (marker === 218) {
+      sawScan = true;
+      let hasScanData = false;
+      while (offset < bytes.length) {
+        if (bytes.charCodeAt(offset) !== 255) {
+          hasScanData = true;
+          offset += 1;
+          continue;
+        }
+        let next = offset + 1;
+        while (next < bytes.length && bytes.charCodeAt(next) === 255) next += 1;
+        if (next >= bytes.length) return false;
+        const code = bytes.charCodeAt(next);
+        if (code !== 0 && (code < 208 || code > 215)) break;
+        offset = next + 1; // Escaped 0xFF byte or restart marker in scan data
+      }
+      if (!hasScanData) return false;
+    }
+  }
+  return false;
+}
+
 // Persist image bytes, never a temporary blob: URL.
 export function validateLogoData(logo) {
   if (logo === null || logo === undefined) return { valid: true, reason: null };
@@ -34,11 +116,10 @@ export function validateLogoData(logo) {
   if (bytes.length === 0 || bytes.length > MAX_LOGO_SIZE_BYTES) {
     return { valid: false, reason: "Logo image must be 250 KB or smaller" };
   }
-  const png = bytes.startsWith("\x89PNG\r\n\x1a\n");
-  const jpeg = bytes.charCodeAt(0) === 255 && bytes.charCodeAt(1) === 216 &&
-    bytes.charCodeAt(2) === 255;
-  if ((match[1] === "png" && !png) || (match[1] === "jpeg" && !jpeg)) {
-    return { valid: false, reason: "Logo image data does not match its format" };
+  const complete = match[1] === "png"
+    ? hasCompletePngStructure(bytes) : hasCompleteJpegStructure(bytes);
+  if (!complete) {
+    return { valid: false, reason: "Logo image data is incomplete or does not match its format" };
   }
   return { valid: true, reason: null };
 }

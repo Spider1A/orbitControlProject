@@ -6,7 +6,7 @@ OrbitControl is a fictional satellite builder and defense simulator. Its goal is
 
 OrbitControl is intended for curious beginners and space enthusiasts who want a simple, visual way to experiment with satellite designs and fleet roles. The simulation is for exploration and learning, not real aerospace design.
 
-## Current interface and planned features
+## Current features
 
 - The current interactive 2D grid supports drag and drop and click/tap placement of solar panels, thrusters, batteries, antennas, cameras, square hulls, and triangular hulls. The grid and immediate visual feedback are the project's main visual strength.
 - Square and triangular hull modules support modular construction. Both add weight and use the satellite's mixed color; selected triangles can be rotated in four directions.

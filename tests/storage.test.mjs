@@ -25,14 +25,61 @@ function idFactory() {
   return () => `sat-${++number}`;
 }
 
-const pngData = (size = 8) => {
-  const bytes = Buffer.alloc(size);
-  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bytes);
+// Real 1x1 images. Short slices are deliberately incomplete for rejection tests.
+const PNG_IMAGE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAANSURBVBhXY2Bg+P8fAAMCAf/Jsq3uAAAAAElFTkSuQmCC",
+  "base64"
+);
+const JPEG_IMAGE = Buffer.from(
+  "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD896KKK/1TPhz/2Q==",
+  "base64"
+);
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+const pngData = (size = PNG_IMAGE.length) => {
+  let bytes = PNG_IMAGE.subarray(0, size);
+  if (size > PNG_IMAGE.length) {
+    // Insert a valid ancillary text chunk before IEND to reach the size boundary.
+    const chunk = Buffer.alloc(size - PNG_IMAGE.length);
+    chunk.writeUInt32BE(chunk.length - 12, 0);
+    chunk.write("tEXt", 4);
+    chunk.write("Comment\0", 8);
+    chunk.fill(32, 16, chunk.length - 4);
+    chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
+    bytes = Buffer.concat([PNG_IMAGE.subarray(0, -12), chunk, PNG_IMAGE.subarray(-12)]);
+  }
   return `data:image/png;base64,${bytes.toString("base64")}`;
 };
-const jpegData = (size = 3) => {
-  const bytes = Buffer.alloc(size);
-  Buffer.from([255, 216, 255]).copy(bytes);
+
+const jpegData = (size = JPEG_IMAGE.length) => {
+  let bytes = JPEG_IMAGE.subarray(0, size);
+  if (size > JPEG_IMAGE.length) {
+    // JPEG APP segments can pad a valid image without changing its pixels.
+    const segments = [];
+    let remaining = size - JPEG_IMAGE.length;
+    while (remaining > 0) {
+      let payload = Math.min(65533, remaining - 4);
+      const leftover = remaining - payload - 4;
+      if (leftover > 0 && leftover < 4) payload -= 4 - leftover;
+      const segment = Buffer.alloc(payload + 4);
+      segment[0] = 255;
+      segment[1] = 239;
+      segment.writeUInt16BE(payload + 2, 2);
+      segments.push(segment);
+      remaining -= segment.length;
+    }
+    bytes = Buffer.concat([JPEG_IMAGE.subarray(0, 2), ...segments, JPEG_IMAGE.subarray(2)]);
+  }
   return `data:image/jpeg;base64,${bytes.toString("base64")}`;
 };
 const part = (type, row, column, rotation) => ({
@@ -179,7 +226,7 @@ test("malformed entries are skipped without breaking valid saved satellites", ()
 });
 
 test("logo data accepts PNG/JPEG boundaries and rejects malformed or oversized data", () => {
-  for (const data of [pngData(8), pngData(256000), jpegData(3), jpegData(256000)]) {
+  for (const data of [pngData(), pngData(256000), jpegData(), jpegData(256000)]) {
     assert.equal(validateLogoData(data).valid, true);
   }
   for (const data of [
@@ -191,6 +238,11 @@ test("logo data accepts PNG/JPEG boundaries and rejects malformed or oversized d
     assert.equal(validateLogoData(data).valid, false);
   }
   assert.equal(validateLogoData(null).valid, true);
+});
+
+test("logo data rejects clearly truncated PNG and JPEG files", () => {
+  assert.equal(validateLogoData(pngData(PNG_IMAGE.length - 1)).valid, false);
+  assert.equal(validateLogoData(jpegData(JPEG_IMAGE.length - 1)).valid, false);
 });
 
 test("storage read and write failures do not claim saves or deletes succeeded", () => {
@@ -211,4 +263,14 @@ test("storage read and write failures do not claim saves or deletes succeeded", 
   seeded.setItem = () => { throw new Error("quota"); };
   assert.equal(loadSatellites(seeded, idFactory()).ok, false);
   assert.equal(seeded.raw(), undefined);
+});
+
+test("signature-only PNG and JPEG logo data is rejected", async (t) => {
+  await t.test("PNG with only its eight-byte signature", () => {
+    assert.equal(validateLogoData(pngData(8)).valid, false);
+  });
+
+  await t.test("JPEG with only its three-byte signature", () => {
+    assert.equal(validateLogoData(jpegData(3)).valid, false);
+  });
 });
