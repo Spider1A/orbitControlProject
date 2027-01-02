@@ -238,21 +238,27 @@ main > section,
 #orbital-overview {
   position: relative;
   display: grid;
-  min-height: clamp(440px, 48vw, 680px);
+  min-height: 520px;
+  aspect-ratio: 1;
   overflow: hidden;
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: radial-gradient(circle at center, #173555, #08182a 65%);
+  background: radial-gradient(circle at center, #173555 0, #0b2740 37%, #071727 76%);
 }
 
 #orbital-overview::before {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgb(170 218 255 / 55%) 1px, transparent 1px);
-  background-size: 38px 38px;
-  opacity: 0.25;
+  background-image:
+    radial-gradient(#d5f7ff 1px, transparent 2px),
+    radial-gradient(#78b5dd 1px, transparent 2px),
+    radial-gradient(#ffffff 1px, transparent 2px);
+  background-size: 79px 71px, 113px 97px, 167px 139px;
+  background-position: 7px 17px, 47px 31px, 96px 70px;
+  opacity: 0.42;
   content: "";
+  pointer-events: none;
 }
 
 .orbit-ring {
@@ -265,44 +271,86 @@ main > section,
   pointer-events: none;
 }
 
-.orbit-ring-inner { --ring-size: 35%; }
-.orbit-ring-middle { --ring-size: 59%; }
-.orbit-ring-outer { --ring-size: 82%; }
+.orbit-ring-inner { --ring-size: 58%; }
+.orbit-ring-middle { --ring-size: 68%; }
+.orbit-ring-outer { --ring-size: 76%; }
 
 #earth {
   position: relative;
   z-index: 1;
-  width: clamp(100px, 12vw, 150px);
+  width: clamp(112px, 17vw, 184px);
   aspect-ratio: 1;
   overflow: hidden;
-  border: 3px solid #78d7e8;
+  border: 2px solid #a1e5ed;
   border-radius: 50%;
-  background: #1d6e9a;
-  box-shadow: 0 0 28px rgb(102 228 242 / 25%);
+  background:
+    radial-gradient(circle at 32% 28%, rgb(200 246 255 / 55%), transparent 26%),
+    radial-gradient(circle at 42% 42%, #2798c1, #165b94 62%, #092e58 100%);
+  box-shadow: inset -18px -14px 28px rgb(0 21 54 / 68%),
+    0 0 0 7px rgb(83 194 228 / 12%), 0 0 42px rgb(60 177 230 / 45%);
+}
+
+#earth::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 31%, transparent 36%, rgb(5 26 58 / 32%) 78%);
+  content: "";
+  pointer-events: none;
 }
 
 .continent {
   position: absolute;
   display: block;
-  border-radius: 45%;
-  background: #50b9a2;
+  background: linear-gradient(135deg, #7dca92, #2c9b81 65%, #1d6c6d);
+  box-shadow: 0 0 4px rgb(173 229 189 / 35%);
 }
 
 .continent-one {
-  top: 20%;
-  left: 12%;
-  width: 44%;
-  height: 32%;
-  transform: rotate(-25deg);
+  top: 16%;
+  left: 9%;
+  width: 48%;
+  height: 37%;
+  clip-path: polygon(8% 19%, 32% 5%, 53% 20%, 81% 9%, 100% 32%, 76% 50%, 67% 91%, 40% 74%, 19% 100%, 0 57%);
 }
 
 .continent-two {
-  right: 12%;
-  bottom: 17%;
-  width: 36%;
-  height: 44%;
-  transform: rotate(25deg);
+  right: 9%;
+  bottom: 14%;
+  width: 40%;
+  height: 48%;
+  clip-path: polygon(18% 0, 68% 8%, 100% 31%, 78% 57%, 87% 90%, 54% 100%, 27% 68%, 0 42%);
 }
+
+.continent-three {
+  left: 20%;
+  bottom: 9%;
+  width: 20%;
+  height: 26%;
+  clip-path: polygon(18% 0, 100% 14%, 77% 55%, 49% 100%, 0 68%);
+}
+
+.continent-four {
+  top: 14%;
+  right: 6%;
+  width: 21%;
+  height: 19%;
+  clip-path: polygon(22% 0, 92% 18%, 100% 72%, 56% 100%, 0 68%);
+}
+
+.cloud-band {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  height: 8%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgb(232 250 255 / 68%), transparent);
+  filter: blur(2px);
+  transform: rotate(-18deg);
+}
+
+.cloud-band-one { top: 33%; left: -9%; width: 82%; }
+.cloud-band-two { right: -14%; bottom: 28%; width: 76%; }
 
 #orbital-markers {
   position: absolute;
@@ -311,7 +359,7 @@ main > section,
   pointer-events: none;
 }
 
-/* Future marker buttons are created from the HTML template. */
+/* A saved 2D assembly rides each ring; the orbit never changes its data. */
 .satellite-orbit {
   position: absolute;
   top: 50%;
@@ -319,42 +367,60 @@ main > section,
   width: min(var(--orbit-size, 59%), 620px);
   aspect-ratio: 1;
   pointer-events: none;
-  animation: orbit-spin var(--orbit-duration, 24s) linear infinite;
+  animation: orbit-spin var(--orbit-duration, 95s) linear infinite;
+}
+
+.satellite-orbit:hover,
+.satellite-orbit:focus-within {
+  animation-play-state: paused;
 }
 
 .satellite-marker {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 44px;
-  height: 44px;
+  width: clamp(60px, 8vw, 82px);
+  aspect-ratio: 1;
   padding: 0;
   transform: translate(-50%, -50%);
-  border: 1px solid var(--cyan);
+  overflow: hidden;
+  border: 2px solid #83e2ad;
   border-radius: 0.5rem;
-  background: #16456a;
-  box-shadow: 0 0 15px rgb(102 228 242 / 45%);
+  background: #081b2d;
+  box-shadow: 0 0 12px rgb(102 228 242 / 42%);
+  cursor: pointer;
   pointer-events: auto;
 }
 
-.satellite-marker::before,
-.satellite-marker::after {
-  position: absolute;
-  top: 13px;
-  width: 10px;
-  height: 16px;
-  border: 1px solid var(--cyan);
-  background: #22618b;
-  content: "";
+.satellite-marker[data-state="not-operational"] {
+  border-color: #ff9a9a;
 }
 
-.satellite-marker::before { left: -12px; }
-.satellite-marker::after { right: -12px; }
+.satellite-marker .orbital-shape {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.satellite-marker .orbital-shape .satellite-body {
+  border-width: 1px;
+}
 
 .satellite-marker:hover,
+.satellite-marker:focus-visible,
 .satellite-marker[aria-pressed="true"] {
-  background: #2175a3;
-  box-shadow: 0 0 22px rgb(102 228 242 / 70%);
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  box-shadow: 0 0 22px rgb(102 228 242 / 75%);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 #satellite-info {
@@ -363,6 +429,12 @@ main > section,
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: #0b2037;
+}
+
+#selected-satellite-preview:not([hidden]) {
+  display: grid;
+  margin-bottom: 1rem;
+  place-items: center;
 }
 
 #satellite-info-details:not([hidden]) {
@@ -382,9 +454,46 @@ main > section,
   overflow-wrap: anywhere;
 }
 
+#selected-satellite-status[data-state="operational"] { color: #80e7ad; }
+#selected-satellite-status[data-state="not-operational"] { color: #ff9a9a; }
+
+#satellite-info h4 {
+  margin: 1.5rem 0 0.6rem;
+}
+
+#orbital-satellite-list {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#orbital-satellite-list button {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: #10243a;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#orbital-satellite-list button:hover,
+#orbital-satellite-list button:focus-visible,
+#orbital-satellite-list button[aria-pressed="true"] {
+  border-color: var(--cyan);
+  background: #173a53;
+}
+
+#orbital-empty-message a { color: var(--cyan); }
+
 @keyframes orbit-spin {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  from { transform: translate(-50%, -50%) rotate(var(--orbit-start-angle, 0deg)); }
+  to { transform: translate(-50%, -50%) rotate(calc(var(--orbit-start-angle, 0deg) + 360deg)); }
 }
 
 /* Component controls and future 8 × 8 construction grid */
@@ -1215,6 +1324,29 @@ button:disabled {
 #threat-info dt { color: var(--muted); }
 #threat-info dd { margin: 0; color: var(--cyan); text-align: right; }
 
+#threat-status.is-error,
+#response-result[data-state="failure"] {
+  color: #ff9a9a;
+}
+
+#response-result[data-state="success"] {
+  color: #80e7ad;
+}
+
+#response-comparison:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #10243a;
+}
+
+#response-comparison dt { color: var(--muted); }
+#response-comparison dd { margin: 0; color: var(--cyan); text-align: right; }
+
 .defense-actions {
   display: grid;
   gap: 0.7rem;
@@ -1306,7 +1438,17 @@ button:disabled {
   }
 
   #orbital-overview {
-    min-height: min(95vw, 440px);
+    min-height: 0;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  #earth {
+    width: 88px;
+  }
+
+  .satellite-marker {
+    width: 52px;
   }
 
   .orbit-ring {
@@ -1325,6 +1467,6 @@ button:disabled {
 
   .satellite-orbit {
     animation: none;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) rotate(var(--orbit-start-angle, 0deg));
   }
 }

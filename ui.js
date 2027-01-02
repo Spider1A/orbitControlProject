@@ -2,6 +2,10 @@ import {
   GRID_SIZE,
   isCoreCell,
   calculateSatellite,
+  calculateFleetCapabilities,
+  createDefenseState,
+  scanForThreat,
+  respondToThreat,
   mixColors,
   validateLogoFile,
   placeComponent,
@@ -40,6 +44,18 @@ const newButton = document.querySelector("#new-satellite");
 const storageMessage = document.querySelector("#storage-message");
 const savedList = document.querySelector("#satellite-list");
 const savedEmptyMessage = document.querySelector("#saved-empty-message");
+const orbitalMarkers = document.querySelector("#orbital-markers");
+const orbitalList = document.querySelector("#orbital-satellite-list");
+const orbitalEmptyMessage = document.querySelector("#orbital-empty-message");
+const markerTemplate = document.querySelector("#satellite-marker-template");
+const infoEmptyMessage = document.querySelector("#satellite-info-empty");
+const infoDetails = document.querySelector("#satellite-info-details");
+const infoPreview = document.querySelector("#selected-satellite-preview");
+const scanButton = document.querySelector("#scan-threats");
+const respondButton = document.querySelector("#respond-threat");
+const threatStatus = document.querySelector("#threat-status");
+const responseComparison = document.querySelector("#response-comparison");
+const responseResult = document.querySelector("#response-result");
 
 const componentNames = {
   "solar-panel": "Solar panel",
@@ -61,6 +77,8 @@ let logoRequestId = 0;
 let logoImportPending = false;
 let satellites = [];
 let editingId = null;
+let selectedSatelliteId = null;
+let defenseState = createDefenseState();
 let browserStorage;
 try {
   browserStorage = window.localStorage;
@@ -471,7 +489,137 @@ function renderSavedSatellites() {
     card.append(actions);
     savedList.append(card);
   }
+  renderOrbitalDashboard();
+  renderDefenseCenter();
 }
+
+function renderDefenseCenter() {
+  const capabilities = calculateFleetCapabilities(satellites);
+  document.querySelector("#reconnaissance-count").textContent = String(capabilities.reconnaissanceCount);
+  document.querySelector("#defense-points").textContent = String(capabilities.defensePoints);
+  document.querySelector("#attack-points").textContent = String(capabilities.attackPoints);
+
+  const threat = defenseState.detectedThreat;
+  threatStatus.textContent = threat ? `${threat.name} detected.` : "No threat detected.";
+  threatStatus.classList.remove("is-error");
+  document.querySelector("#threat-name").textContent = threat?.name ?? "—";
+  document.querySelector("#threat-impact").textContent = threat ? String(threat.impact) : "—";
+  document.querySelector("#threat-durability").textContent = threat ? String(threat.durability) : "—";
+  respondButton.disabled = !threat || Boolean(defenseState.response);
+
+  const response = defenseState.response;
+  responseComparison.hidden = !response;
+  if (response) {
+    document.querySelector("#defense-comparison").textContent =
+      `${response.defensePoints} / ${threat.impact} (${response.defenseEnough ? "met" : "short"})`;
+    document.querySelector("#attack-comparison").textContent =
+      `${response.attackPoints} / ${threat.durability} (${response.attackEnough ? "met" : "short"})`;
+    responseResult.textContent = response.success
+      ? `Response successful against ${threat.name}.`
+      : `Response failed against ${threat.name}. Scan again to try another threat.`;
+    responseResult.dataset.state = response.success ? "success" : "failure";
+  } else {
+    responseResult.textContent = "";
+    delete responseResult.dataset.state;
+  }
+}
+
+scanButton.addEventListener("click", () => {
+  const result = scanForThreat(defenseState, satellites);
+  if (result.ok) defenseState = result.state;
+  renderDefenseCenter();
+  if (!result.ok) {
+    threatStatus.textContent = result.reason;
+    threatStatus.classList.add("is-error");
+  }
+});
+
+respondButton.addEventListener("click", () => {
+  const result = respondToThreat(defenseState, satellites);
+  if (result.ok) defenseState = result.state;
+  renderDefenseCenter();
+  if (!result.ok) {
+    responseResult.textContent = result.reason;
+    responseResult.dataset.state = "failure";
+  }
+});
+
+function selectOrbitalSatellite(id) {
+  const satellite = satellites.find((item) => item.id === id);
+  selectedSatelliteId = satellite?.id ?? null;
+  for (const button of document.querySelectorAll("[data-orbit-id]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.orbitId === selectedSatelliteId));
+  }
+  infoDetails.hidden = !satellite;
+  infoPreview.hidden = !satellite;
+  infoEmptyMessage.hidden = Boolean(satellite);
+  if (!satellite) {
+    infoPreview.replaceChildren();
+    infoEmptyMessage.textContent = satellites.length
+      ? "Select a satellite marker to see its details."
+      : "No saved satellites to inspect yet.";
+    return;
+  }
+
+  const result = calculateSatellite(satellite.components);
+  infoPreview.replaceChildren(makeSavedPreview(satellite));
+  document.querySelector("#selected-satellite-name").textContent = satellite.name;
+  document.querySelector("#selected-satellite-specialization").textContent = satellite.specialization;
+  const status = document.querySelector("#selected-satellite-status");
+  status.textContent = result.operational ? "Operational" : "Not operational";
+  status.dataset.state = result.operational ? "operational" : "not-operational";
+  document.querySelector("#selected-satellite-weight").textContent = `${result.totalWeight} kg`;
+  document.querySelector("#selected-satellite-propulsion").textContent = `${result.propulsionCapacity} kg`;
+  document.querySelector("#selected-satellite-energy").textContent =
+    `${result.energyProduction} / ${result.energyConsumption} points`;
+}
+
+function renderOrbitalDashboard() {
+  orbitalMarkers.replaceChildren();
+  orbitalList.replaceChildren();
+  orbitalEmptyMessage.hidden = satellites.length > 0;
+  const orbitSizes = ["58%", "68%", "76%"];
+
+  satellites.forEach((satellite, index) => {
+    const result = calculateSatellite(satellite.components);
+    const status = result.operational ? "Operational" : "Not operational";
+    const description = `${satellite.name}, ${satellite.specialization}, ${status}`;
+    const ring = index % orbitSizes.length;
+    const placeOnRing = Math.floor(index / orbitSizes.length);
+    const countOnRing = Math.ceil((satellites.length - ring) / orbitSizes.length);
+    const startAngle = ring * 110 + placeOnRing * 360 / countOnRing;
+
+    const orbit = markerTemplate.content.firstElementChild.cloneNode(true);
+    orbit.style.setProperty("--orbit-size", orbitSizes[ring]);
+    orbit.style.setProperty("--orbit-start-angle", `${startAngle}deg`);
+    orbit.style.setProperty("--orbit-duration", `${95 + ring * 35}s`);
+    const marker = orbit.querySelector(".satellite-marker");
+    marker.dataset.orbitId = satellite.id;
+    marker.dataset.state = result.operational ? "operational" : "not-operational";
+    marker.querySelector(".sr-only").textContent = description;
+    const shape = makeSavedPreview(satellite);
+    shape.classList.add("orbital-shape");
+    marker.append(shape);
+    orbitalMarkers.append(orbit);
+
+    const listItem = document.createElement("li");
+    const listButton = document.createElement("button");
+    listButton.type = "button";
+    listButton.dataset.orbitId = satellite.id;
+    listButton.textContent = description;
+    listItem.append(listButton);
+    orbitalList.append(listItem);
+  });
+  selectOrbitalSatellite(selectedSatelliteId);
+}
+
+function chooseOrbitalSatellite(event) {
+  const button = event.target.closest("button[data-orbit-id]");
+  if (button) selectOrbitalSatellite(button.dataset.orbitId);
+}
+
+orbitalMarkers.addEventListener("click", chooseOrbitalSatellite);
+orbitalList.addEventListener("click", chooseOrbitalSatellite);
 
 function showSatelliteInBuilder(satellite = null) {
   ++logoRequestId;

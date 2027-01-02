@@ -326,3 +326,71 @@ export function rotateTriangle(components, cell, angle) {
     : { ...part });
   return acceptAction(next);
 }
+
+// Fictional fleet rules. These values do not change a satellite's own simulation.
+export const THREATS = Object.freeze([
+  Object.freeze({ name: "Unknown Probe", impact: 20, durability: 40 }),
+  Object.freeze({ name: "Raider Craft", impact: 60, durability: 80 }),
+  Object.freeze({ name: "Alien Swarm", impact: 90, durability: 120 })
+]);
+
+export function calculateFleetCapabilities(satellites) {
+  if (!Array.isArray(satellites)) throw new TypeError("Saved satellites must be an array");
+  const capabilities = { reconnaissanceCount: 0, defensePoints: 0, attackPoints: 0 };
+  const seenIds = new Set();
+  for (const satellite of satellites) {
+    if (typeof satellite?.id !== "string" || !satellite.id.trim() ||
+        seenIds.has(satellite.id) || !SPECIALIZATIONS.includes(satellite.specialization) ||
+        !validateGridDesign(satellite.components).valid) continue;
+    seenIds.add(satellite.id);
+    if (!calculateSatellite(satellite.components).operational) continue;
+
+    if (satellite.specialization === "Reconnaissance") capabilities.reconnaissanceCount += 1;
+    if (satellite.specialization === "Protection") capabilities.defensePoints += 30;
+    if (satellite.specialization === "Attack") capabilities.attackPoints += 40;
+  }
+  return capabilities;
+}
+
+export function createDefenseState() {
+  return { nextThreatIndex: 0, detectedThreat: null, response: null };
+}
+
+export function scanForThreat(state, satellites) {
+  const capabilities = calculateFleetCapabilities(satellites);
+  if (capabilities.reconnaissanceCount === 0) {
+    return { ok: false, state,
+      reason: "An operational Reconnaissance satellite is required to scan" };
+  }
+  const threat = THREATS[state.nextThreatIndex];
+  return {
+    ok: true,
+    state: {
+      nextThreatIndex: (state.nextThreatIndex + 1) % THREATS.length,
+      detectedThreat: threat,
+      response: null
+    },
+    reason: null
+  };
+}
+
+export function respondToThreat(state, satellites) {
+  if (!state.detectedThreat) {
+    return { ok: false, state, reason: "Scan for a threat before responding" };
+  }
+  if (state.response) {
+    return { ok: false, state, reason: "This threat already has a response; scan again" };
+  }
+  const capabilities = calculateFleetCapabilities(satellites);
+  const { impact, durability } = state.detectedThreat;
+  const defenseEnough = capabilities.defensePoints >= impact;
+  const attackEnough = capabilities.attackPoints >= durability;
+  const response = {
+    defensePoints: capabilities.defensePoints,
+    attackPoints: capabilities.attackPoints,
+    defenseEnough,
+    attackEnough,
+    success: defenseEnough && attackEnough
+  };
+  return { ok: true, state: { ...state, response }, reason: null };
+}

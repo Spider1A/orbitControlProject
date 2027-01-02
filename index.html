@@ -144,7 +144,7 @@
 
       <section id="dashboard" aria-labelledby="dashboard-heading">
         <h2 id="dashboard-heading">Orbital Dashboard</h2>
-        <p>Saved satellites will appear around Earth in this 2D orbital view.</p>
+        <p>Explore your saved satellites in orbit. Select a satellite to inspect it.</p>
         <div class="orbital-layout">
           <div id="orbital-overview" role="region" aria-label="Orbital view">
             <div class="orbit-ring orbit-ring-inner" aria-hidden="true"></div>
@@ -153,12 +153,17 @@
             <div id="earth" aria-hidden="true">
               <span class="continent continent-one"></span>
               <span class="continent continent-two"></span>
+              <span class="continent continent-three"></span>
+              <span class="continent continent-four"></span>
+              <span class="cloud-band cloud-band-one"></span>
+              <span class="cloud-band cloud-band-two"></span>
             </div>
             <div id="orbital-markers"></div>
           </div>
           <aside id="satellite-info" aria-labelledby="satellite-info-heading">
             <h3 id="satellite-info-heading">Satellite information</h3>
             <p id="satellite-info-empty">Select a satellite marker to see its details.</p>
+            <div id="selected-satellite-preview" hidden></div>
             <dl id="satellite-info-details" hidden>
               <dt>Name</dt>
               <dd id="selected-satellite-name"></dd>
@@ -173,11 +178,14 @@
               <dt>Energy produced / consumed</dt>
               <dd id="selected-satellite-energy"></dd>
             </dl>
+            <h4>Satellites in orbit</h4>
+            <ul id="orbital-satellite-list"></ul>
           </aside>
         </div>
+        <p id="orbital-empty-message" hidden>No satellites in orbit yet. <a href="#builder">Build a satellite</a> to add one.</p>
         <template id="satellite-marker-template">
           <div class="satellite-orbit">
-            <button type="button" class="satellite-marker" aria-label="Satellite" aria-pressed="false"></button>
+            <button type="button" class="satellite-marker" aria-pressed="false"><span class="sr-only"></span></button>
           </div>
         </template>
       </section>
@@ -211,11 +219,15 @@
           </section>
           <section aria-labelledby="response-heading">
             <h3 id="response-heading">Manual response</h3>
-            <p>These controls will be available when the simulation is implemented.</p>
+            <p>Scan to reveal a fictional threat, then respond once using your current saved fleet.</p>
             <div class="defense-actions">
-              <button id="scan-threats" type="button" disabled>Scan for threats</button>
+              <button id="scan-threats" type="button">Scan for threats</button>
               <button id="respond-threat" type="button" disabled>Respond</button>
             </div>
+            <dl id="response-comparison" hidden>
+              <dt>Defense / impact</dt><dd><output id="defense-comparison"></output></dd>
+              <dt>Attack / durability</dt><dd><output id="attack-comparison"></output></dd>
+            </dl>
             <p id="response-result" role="status" aria-live="polite"></p>
           </section>
         </div>
