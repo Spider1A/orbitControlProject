@@ -2,9 +2,9 @@
 
 ## 1. Purpose and scope
 
-OrbitControl is a fictional, single-user satellite builder and defense simulator. A user assembles a satellite on a two-dimensional grid, customizes its appearance and specialization, saves it, views a fleet around Earth, and manually responds to fictional extraterrestrial threats. The figures and operational checks below are game rules, not real aerospace calculations.
+OrbitControl is a fictional, single-user satellite builder and defense simulator. A user assembles a satellite on a two-dimensional grid, customizes its appearance and specialization, saves it, views a fleet around Earth, and manually responds to fictional extraterrestrial threats. A persistent, turn-based space strategy campaign is **planned** in section 14; it is not part of the current application. The figures and operational checks below are game rules, not real aerospace calculations.
 
-The future application should use plain HTML, CSS, and JavaScript without frameworks. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, or real orbital simulation is required. **Keep the entire application in 2D**, including Earth, satellites, the builder, and threat visuals; use simple HTML and CSS shapes or flat images, not 3D rendering or perspective. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
+Use plain HTML, CSS, and JavaScript without frameworks for both current and planned features. Keep the implementation understandable to a beginner: one page is sufficient, and no server, account system, database, or real orbital simulation is required. **Keep the entire application in 2D**, including Earth, satellites, the builder, and threat visuals; use simple HTML and CSS shapes or flat images, not 3D rendering or perspective. The layout must work on desktop and mobile screens. On narrow screens, stack the controls, grid, results, and dashboard; keep the grid fully visible without horizontal page scrolling and make its cells usable by touch.
 
 ## 2. Navigation and main sections
 
@@ -14,7 +14,7 @@ Provide a navigation menu with exactly these five main sections, in this order:
 2. **Satellite Builder:** the existing 2D grid, component controls, appearance controls, specialization selector, simulation results, and save action.
 3. **Orbital Dashboard:** the large 2D Earth and animated satellite overview described below.
 4. **My Satellites:** the saved satellite list with edit and delete actions.
-5. **Defense Center:** the manual threat scan, fleet defense totals, and response controls.
+5. **Defense Center:** the current manual threat scan, fleet defense totals, and response controls; the planned campaign battlefield may be a separate view within this section (section 14), without adding a sixth main navigation section.
 
 Each navigation item should lead to its section on desktop and mobile. The Overview and Orbital Dashboard may show the same fleet data in different levels of detail, but remain distinct sections.
 
@@ -115,7 +115,7 @@ Hull modules add weight but produce no energy, consume no energy, store no energ
 
 ## 9. Defense Center and fictional threats
 
-The Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Recalculate operational status and mission readiness from each saved satellite's current components for every scan and response. Unsaved designs contribute nothing.
+The **current** Defense Center is a manual, session-only simulation. It does not damage satellites, consume energy, change the builder, or save threat history. Recalculate operational status and mission readiness from each saved satellite's current components for every scan and response. Unsaved designs contribute nothing. The planned campaign in section 14 has its own state and rules; playing either mode must not advance or reward the other.
 
 - Show the count of saved, operational, mission-ready Reconnaissance satellites, the number of eligible Communication and Scientific satellites, and the fleet's defense and attack points. Each eligible Protection satellite adds **30 base defense points**; each eligible Attack satellite adds **40 base attack points**. A satellite contributes its role once regardless of extra qualifying components.
 - If at least one saved Communication satellite is operational and mission-ready, add **10 coordination points once per fleet** to each **nonzero** base defense and attack total. Apply the bonus separately to the two totals: a zero defense or attack total stays zero. Two or more eligible Communication satellites do not stack the bonus. Communication contributes no base points.
@@ -197,6 +197,115 @@ Tests should assert the expected numeric values and status reasons in the worked
 
 - No real mass, thrust, power, battery discharge, sunlight cycle, orbit mechanics, collisions, or launch physics are simulated.
 - The orbital dashboard is an animated 2D visual overview, not a live tracker. Its motion has no simulation effect.
-- Threats, defense, attack, coordination, and scientific durability reduction are fixed fictional points. The manual response has no damage, resource cost, or persistent campaign state.
+- The current manual Defense Center uses fixed fictional points. Its response has no damage, resource cost, or persistent campaign state. The separate campaign planned in section 14 will add those game mechanics without changing this mode.
 - Data stays in one browser profile and may disappear if local storage is cleared. There is no synchronization, export, or sharing.
 - The 8 × 8 grid, fixed core, one-cell components, logo size limit, and fixed component values keep the first version small. They may be changed in a later version, but are part of this specification for the initial application.
+
+## 14. Planned space strategy campaign — not implemented
+
+This section defines a **future** campaign. Keep sections 2–9 and their existing tests intact. The saved design list and animated orbital dashboard remain available; the campaign uses separately deployed copies of saved designs. The current manual Defense Center remains a sandbox with its original scan order, points, and session-only state. Campaign actions must never change those manual-mode results. All campaign values are fictional integers.
+
+### 14.1 Economy and deployment
+
+Start a new campaign with **200 orbital credits**, Earth at **100/100 health**, **level 1**, no deployed satellites, no active battle, an empty combat history, and `last rewarded level = 0`. Its phase is **between battles**. There is no automatic deployment: the two first-launch example designs remain saved designs only. Building, customizing, saving, editing, and deleting designs cost **0 credits**. Show a design's construction cost in the builder and saved list, updating it after component changes. The fixed core is counted once, even though it occupies four grid cells.
+
+| Component | Credits per unit |
+| --- | ---: |
+| Core | 20 |
+| Solar panel | 4 |
+| Thruster | 6 |
+| Battery | 5 |
+| Antenna | 3 |
+| Camera | 5 |
+| Square hull module | 2 |
+| Triangular hull module | 3 |
+
+`construction cost = 20 + 4 × panels + 6 × thrusters + 5 × batteries + 3 × antennas + 5 × cameras + 2 × square hulls + 3 × triangular hulls`. Color, logo, rotation, and specialization have no price. Cost is a separate calculation: do not change weight, energy, propulsion, operational status, or mission readiness.
+
+Only a **saved, valid, operational, mission-ready** design can be deployed, and only between battles. Each successful deployment deducts its full construction cost once and creates a new, uniquely identified deployed satellite. Allow multiple deployments from one saved design, charging each one. The deployed satellite is a snapshot of the design's components, positions, rotations, appearance, name, and specialization at purchase time, with its own deployment ID and source design ID. Editing or deleting the saved design does not alter or remove that snapshot; saving edits never deploys anything. No selling or refunds are planned. If credits are below the cost, or deployment is attempted during combat or after defeat, reject it without changing credits or the fleet. Equality with the cost succeeds.
+
+### 14.2 Levels and threats
+
+The player chooses **Start battle** between battles. Require at least one deployed, eligible Attack satellite so a battle can be won. Starting creates the current level's threat at full resistance, with its information hidden, turn number **1**, and no used actions. The phase becomes **combat**. Threat types repeat in this fixed order: **Meteorite, Alien Probe, Raider Ship, Alien Swarm, Solar Storm, Alien Mothership**, then Meteorite again. Level determines the baseline numbers; each type has one fixed mechanic defined in section 14.3. For level `L ≥ 1`:
+
+- `threat type = types[(L - 1) mod 6]`
+- `initial resistance = 20 + 12 × (L - 1)`
+- `incoming damage per enemy response = 8 + 4 × (L - 1)`
+- `victory reward = 30 + 10 × (L - 1)` orbital credits
+
+Resistance is the points needed to neutralize the threat; this also applies to meteorites and solar storms. It is not the satellite's propulsion or the manual Defense Center's durability. Resistance remaining persists across turns in that battle. A victory occurs when it reaches zero during End turn resolution: grant the level's reward once, set `last rewarded level = L`, unlock level `L + 1`, and return to the between-battles phase. There is no enemy response on the winning turn. Earth health carries into the next level. Level and rewards rise without a fixed final level. The player starts only the current unlocked level; battles cannot be skipped, replayed for rewards, or started while another battle is active.
+
+### 14.3 Deployed satellites and turn actions
+
+Only deployed satellites whose snapshot is **operational and mission-ready** may act. Reuse the existing calculation and readiness rules when validating a deployment and when loading campaign data. A saved design that was never deployed has no campaign action. There is one threat per battle. At the start of each turn, all eligible deployed satellites are available. The player selects a particular deployed satellite and activates its specialization action **at most once that turn**. Record used deployment IDs. A repeated action, unknown ID, wrong phase, or ineligible satellite is rejected without changing state. The player may leave satellites unused. Actions may be chosen in any order; **End turn** resolves their combined effects, then the enemy responds if resistance remains. No timers, randomness, damage to satellites, or action energy costs are planned.
+
+Extra mission-specific components improve an action by the amounts below. Count only installed components beyond that specialization's readiness minimum, and count **at most two extras per satellite**. The core and unrelated components never add campaign power. Values from multiple eligible deployed satellites add unless a fleet cap is stated.
+
+| Specialization | Once-per-turn action | Points from that satellite |
+| --- | --- | --- |
+| Communication | Coordinate attacks | `5 + 2 × min(2, antennas - 2)` coordination points; combined coordination is capped at **15** per turn. |
+| Reconnaissance | Detect and track | Reveal threat name, current resistance, and incoming damage for the rest of the battle; `3 + min(2, cameras - 1)` tracking points, combined cap **10** per turn. |
+| Scientific | Analyze weakness | `5 + 2 × min(2, cameras - 2)` weakness points, combined cap **15** per turn. |
+| Protection | Shield Earth | `12 + 3 × min(2, batteries - 2)` shield points; shields add and last for this enemy response only. |
+| Attack | Strike or neutralize | `20 + 5 × min(2, thrusters - 3)` base damage points. |
+
+Before a Reconnaissance action, show the threat as an unidentified contact with numeric resistance and incoming damage hidden in the battlefield; the underlying values still follow section 14.2. Reconnaissance reveals its type and numbers immediately. The reveal persists for that battle and removes the Alien Probe's damage reduction from that turn onward. A revealed threat does not become hidden on a later turn. Tracking, weakness, coordination, and shields apply only on the current turn. Action order within a turn does not change the result: resolve all chosen actions together at **End turn**.
+
+| Threat type | Distinct campaign mechanic |
+| --- | --- |
+| Meteorite | Standard rules; no attack or incoming-damage modifier. |
+| Alien Probe | Until a Reconnaissance action has revealed it, halve the player's calculated attack damage each turn, rounding down. Once revealed, later turns use full damage. |
+| Raider Ship | If **no Protection action** was used this turn, add **5** to its incoming damage before shields. |
+| Alien Swarm | If **no Communication action** was used this turn, add **5** to its incoming damage before shields. |
+| Solar Storm | If **no Scientific action** was used this turn, halve the player's calculated attack damage, rounding down. A Scientific action prevents the halving for that turn only. |
+| Alien Mothership | Unless a Scientific action was used this turn, absorb the first **10** points of calculated attack damage, to a minimum of zero. A Scientific action prevents absorption for that turn only. |
+
+Calculate each End turn in this order; apply only the current threat's row above, so threat effects never stack:
+
+1. Count the eligible deployed satellites that acted this turn. Determine whether Reconnaissance, Scientific, Protection, and Communication actions were used. A Reconnaissance action reveals the threat **before** checking the Alien Probe effect, even if it was selected after an Attack action.
+2. Sum Attack action points as `base attack`. If it is zero, `pre-threat attack = 0`. Otherwise `pre-threat attack = base attack + min(15, coordination sum) + min(10, tracking sum) + min(15, weakness sum)`.
+3. Apply the threat's attack modifier to **pre-threat attack, including all role bonuses**, to get `effective attack`: Alien Probe while still unrevealed or Solar Storm without a Scientific action uses `floor(pre-threat attack / 2)`; Alien Mothership without a Scientific action uses `max(0, pre-threat attack - 10)`; all other cases use the full pre-threat attack. Zero pre-threat attack always remains zero.
+4. Set `remaining resistance = max(0, previous resistance - effective attack)`. If it reaches zero, resolve the victory and reward **once**, with no enemy response or Earth damage. Do not apply a threat's incoming-damage modifier on a winning turn.
+5. Otherwise start from the level's `incoming damage per enemy response`. Add **5** for a Raider Ship without a Protection action or an Alien Swarm without a Communication action; other types add zero. Then `shield = sum of Protection action points`, `Earth damage = max(0, adjusted incoming damage - shield)`, and `Earth health = max(0, previous Earth health - Earth damage)`. Record base incoming damage, any threat modifier, shield, and final Earth damage in the combat history. Until Reconnaissance reveals the threat, display only Earth damage and hide its type and incoming-damage details; reveal makes the recorded details readable.
+6. If Earth health reaches **0**, enter the defeated phase: no further turns, deployments, repairs, or rewards until restart. Otherwise advance the turn number, clear used deployment IDs and turn-only points, and make each eligible satellite available again. Unused shield points do not carry over.
+
+The existing manual Defense Center bonuses and Scientific durability formula do not apply to campaign turns. An action prevents its threat-specific penalty even if no Attack action was used; it does not carry that protection into the next turn. Reconnaissance is the exception: its **reveal** persists for the rest of the battle, while its tracking points do not.
+
+### 14.4 Repairs and resource management
+
+Earth damage persists between battles; a victory does not heal Earth. Between battles, the player may request an **integer** number of health points from `1` up to `100 - current health`. Repair price is `ceil(requested health / 2)` credits. Deduct that price and add exactly the requested health, never above 100. Reject zero, fractional, negative, excessive, unaffordable, in-battle, or post-defeat repairs without changing state. No repair is needed or allowed at full health. New deployments and repairs are both allowed between battles, in either order.
+
+### 14.5 Worked examples
+
+- A design with two solar panels, two thrusters, one battery, and one antenna costs `20 + 2×4 + 2×6 + 5 + 3 = 48` credits, while its existing satellite simulation remains 184 kg, 200 propulsion, and 20/11 energy. Add one camera for a mission-ready Reconnaissance design costing **53**; add one more thruster instead for a mission-ready Attack design costing **54**; add one more battery instead for a mission-ready Protection design costing **53**. Each remains operational under the existing rules. Deploying those three designs from 200 credits costs **160**, leaving **40**. Saving or editing them alone costs nothing.
+- At level 1, a Meteorite has **20 resistance**, deals **8** damage if it responds, and awards **30** credits. On turn 1, one Reconnaissance action reveals it and adds 3 tracking, one Attack action adds 20 base damage, and one Protection action adds 12 shield. Total damage is **23**: the threat is defeated before its response. Earth stays at 100, credits rise from 40 to **70**, and level 2 unlocks. A second End turn cannot award the 30 credits again.
+- At level 2, an Alien Probe has **32 resistance**, **12** baseline incoming damage, and a **40**-credit reward. On turn 1, only the same Attack satellite acts: its 20 pre-threat attack is halved to **10** while the probe is unrevealed, leaving **22** resistance. The probe responds and Earth falls from 100 to **88**. On turn 2, Reconnaissance reveals it and adds 3 tracking while Attack adds 20 base points. The resulting **23** effective attack defeats its remaining 22 resistance before a second response. Level 3 unlocks with Earth at 88 and credits **110**. Repairing 12 health between battles costs `ceil(12/2) = 6`, leaving **104** credits and restoring Earth to 100. On an unrevealed turn with 20 Attack plus 5 Communication points, the odd pre-threat attack of 25 is halved to **12**, not 13.
+- An Attack satellite with five thrusters has two extras and deals **30** base damage, as long as it remains operational; a sixth thruster does not raise its campaign damage. If two Communication actions total 18 coordination points, only **15** apply, and none apply on a turn with no Attack action.
+- At level 3, a Raider Ship has **44 resistance** and **16** baseline incoming damage. If no Protection action is used on a non-winning turn, incoming damage is **21**; with one standard Protection action, the extra 5 does not apply and its 12 shield limits Earth damage to **4**. At level 4, an Alien Swarm's baseline incoming damage is **20**: without Communication it becomes **25**, while any Communication action keeps it at **20** before shields.
+- At level 5, a Solar Storm has **68 resistance**. One standard Attack action gives 20 pre-threat attack and only **10** effective attack without Scientific; adding 5 Communication points without Scientific gives 25, halved and rounded down to **12**. Add one standard Scientific action instead and pre-threat attack becomes 25 (20 base + 5 weakness); the storm takes the full **25**. At level 6, an Alien Mothership has **80 resistance**: one standard Attack action gives 20 pre-threat attack, of which it absorbs 10, leaving **10** effective attack. Add one standard Scientific action and its 5 weakness points make **25** effective attack with no absorption. Neither threat's modifier changes the level-based reward.
+
+### 14.6 Persistence and interface
+
+Store campaign data under a **separate versioned `localStorage` key** from saved designs. Persist credits, current level, Earth health, deployed snapshots and IDs, phase, last rewarded level, active threat and remaining resistance, revealed information, turn number, used deployment IDs, and a short combat history (most recent **50** events). Recompute role power from validated deployed snapshots and used IDs rather than trusting stored totals. An absent campaign key initializes the starting values once; reloading must not reset an existing campaign or regrant rewards. Validate loaded state and reject malformed entries with a clear error; do not silently replace a corrupted campaign with a fresh 200-credit state. If a write fails, report it and keep the last successfully saved campaign state, without granting a reward or free deployment in memory. Persist a victory, its reward, the new level, and the `last rewarded level` guard together; repeated handling of the same victory must have no effect. Keep the existing saved-design key and its entries untouched.
+
+Offer **Restart campaign** only after confirmation. It resets campaign credits, level, Earth health, deployments, combat state, and history, but does **not** delete saved designs or reset the manual Defense Center. A canceled restart changes nothing. A confirmed restart that cannot be saved must report failure and retain the prior campaign state.
+
+Plan a responsive, entirely 2D battlefield inside the Defense Center: Earth, the current threat, assembled deployed satellites, Earth and threat health bars, credits and level, cost and Deploy controls, repair and battle controls, selected-satellite actions, available/used action states, and a readable combat history. Hide the threat's health bar and numeric details until Reconnaissance reveals them. Use labels and text as well as color for health and status. Support click, tap, and keyboard selection. On mobile, stack panels without horizontal page scrolling; respect reduced-motion preferences. Display user-provided names with `textContent`. Keep the existing five main navigation sections and the current manual simulation available as a separate Defense Center view. A small pure `campaign.js` can hold the new formulas and state transitions; `storage.js` handles persistence and `ui.js` handles rendering and input. Do not introduce a framework or server.
+
+### 14.7 Campaign edge cases and required tests
+
+Add unit tests for every campaign business rule, using a storage substitute rather than a browser. Keep all existing tests passing. Required cases include:
+
+- Cost of the core-only design, each component type, repeated parts, no charge for building or editing, exact-credit deployment, insufficient credits, multiple deployments of one design charged separately, and no deployment during combat or after defeat.
+- Deployment eligibility, unique deployment IDs, snapshot preservation after saved-design edits or deletion, no free deployment through editing, invalid saved designs, and a newly initialized campaign with saved examples but no deployed satellites.
+- Level 1, level 2, and the transition from level 6 to level 7; exact baseline resistance, incoming damage, reward, threat order, victory unlocking only the next level, and no skipped or replayed battles. Confirm that type mechanics do not change the progressive formulas or rewards.
+- Every specialization action and its readiness requirement; an unavailable, unknown, or already used satellite; one action per deployment per turn; action order independence; reset of used actions on the next turn; extra-component bonuses at zero, one, two, and three extras; and coordination, tracking, and weakness caps.
+- Threat information hidden before Reconnaissance and revealed afterward; zero Attack actions giving zero damage despite bonuses; damage equal to or above remaining resistance; winning before the enemy response; shield below, equal to, and above incoming damage; shield expiry; and Earth health stopping at zero.
+- Meteorite with no modifier; Alien Probe halving with even and odd pre-threat attack, rounding down, persistent reveal, and Reconnaissance used after Attack in the same turn; Solar Storm halving with even and odd pre-threat attack, and Scientific used or omitted each turn; Alien Mothership absorption with pre-threat attack below, equal to, and above 10, and Scientific used or omitted. Verify that role bonuses are added before halving or absorption, and that zero base attack remains zero.
+- Raider Ship incoming damage with and without a Protection action; Alien Swarm incoming damage with and without a Communication action; applying the extra 5 before shields; an action that prevents a penalty even without an Attack action; no enemy response or penalty after a winning attack; no threat-effect stacking; and turn-only effects resetting while the Alien Probe reveal persists. Assert the resulting resistance, Earth health, and combat-history numbers in the worked examples.
+- Earth damage persisting after victory; repairs of 1, 2, and 12 health points; full-health, insufficient-credit, invalid-amount, in-battle, and post-defeat repair rejection; and deployments between battles.
+- Duplicate End turn or victory handling without duplicate rewards; credit and state preservation on storage errors; first launch versus reload; mid-turn reload with used actions and revealed information; malformed campaign data; restart confirmed, canceled, or failed to save; and preservation of saved designs through restart.
+
+Also review the planned interface on desktop and mobile for keyboard and touch actions, readable hidden/revealed information, status beyond color, history readability, and reduced motion. These are presentation checks, not substitutes for business-rule unit tests.
+
+**Campaign limitations:** Each threat has only the single deterministic modifier above; there are no random or hidden special attacks. Satellite damage and repair use fixed fictional points; there is no orbital physics, satellite destruction, multiplayer, server synchronization, or protection against a person manually editing their own browser storage. The combat history retains only its most recent 50 events.

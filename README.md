@@ -18,3 +18,7 @@ OrbitControl is intended for curious beginners and space enthusiasts who want a 
 - The interface has five sections: Overview, Satellite Builder, Orbital Dashboard, My Satellites, and Defense Center.
 
 The repository currently has an HTML and CSS interface, an interactive component grid with hull modules, local satellite storage, an animated 2D orbital dashboard, and a manual fictional defense simulation. See [the specification](docs/specificatie.md) for the detailed rules, examples, edge cases, and limitations. The application uses plain HTML, CSS, and JavaScript without frameworks.
+
+## Planned: space strategy campaign
+
+A future campaign will let players spend orbital credits to deploy copies of saved satellite designs, defend Earth in turn-based battles, and progress through increasingly difficult fictional threats. It will add distinct actions for Communication, Reconnaissance, Scientific, Protection, and Attack satellites, plus Earth repairs, persistent campaign state, and a responsive 2D battlefield. The current builder, saved designs, orbital dashboard, and manual Defense Center will remain separate from this planned mode. **The campaign is specified but not implemented yet.**
