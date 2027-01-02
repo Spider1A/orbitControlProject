@@ -68,6 +68,44 @@ const campaignDesignList = document.querySelector("#campaign-design-list");
 const campaignVisuals = document.querySelector("#campaign-battlefield-satellites");
 const campaignHistory = document.querySelector("#campaign-history");
 const repairAmount = document.querySelector("#campaign-repair-amount");
+const confirmationDialog = document.querySelector("#confirmation-dialog");
+const confirmationCancel = document.querySelector("#confirmation-cancel");
+const confirmationConfirm = document.querySelector("#confirmation-confirm");
+
+function confirmAction(title, details, confirmLabel) {
+  if (confirmationDialog.open || typeof confirmationDialog.showModal !== "function") {
+    return Promise.resolve(false);
+  }
+  const previousFocus = document.activeElement;
+  document.querySelector("#confirmation-title").textContent = title;
+  document.querySelector("#confirmation-details").textContent = details;
+  confirmationConfirm.textContent = confirmLabel;
+  confirmationDialog.returnValue = "";
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      confirmationDialog.removeEventListener("close", finish);
+      if (previousFocus?.isConnected) previousFocus.focus();
+      resolve(confirmationDialog.returnValue === "confirm");
+    };
+    confirmationDialog.addEventListener("close", finish);
+    try {
+      confirmationDialog.showModal();
+      confirmationCancel.focus();
+    } catch {
+      confirmationDialog.removeEventListener("close", finish);
+      if (previousFocus?.isConnected) previousFocus.focus();
+      resolve(false);
+    }
+  });
+}
+
+confirmationCancel.addEventListener("click", () => confirmationDialog.close("cancel"));
+confirmationConfirm.addEventListener("click", () => confirmationDialog.close("confirm"));
+confirmationDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  confirmationDialog.close("cancel");
+});
 
 const componentNames = {
   "solar-panel": "Solar panel",
@@ -874,8 +912,13 @@ document.querySelector("#campaign-repair").addEventListener("click", () => {
   const result = repairEarth(campaignState, amount);
   saveCampaignAction(result, `Earth repaired by ${amount} health for ${result.cost} credits.`);
 });
-document.querySelector("#campaign-restart").addEventListener("click", () => {
-  if (!window.confirm("Restart the campaign? All campaign progress and deployments will be lost. Saved designs stay available.")) return;
+document.querySelector("#campaign-restart").addEventListener("click", async () => {
+  const confirmed = await confirmAction(
+    "Restart the campaign?",
+    "This resets credits, level, Earth health, deployed satellites, the active battle, and combat history. Your saved satellite designs and Manual Simulator stay available.",
+    "Restart campaign"
+  );
+  if (!confirmed) return;
   const result = resetCampaignState(browserStorage, campaignState, true);
   if (result.ok) {
     campaignState = result.state;
@@ -1021,7 +1064,7 @@ newButton.addEventListener("click", () => {
   nameInput.focus();
 });
 
-savedList.addEventListener("click", (event) => {
+savedList.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
   const satellite = satellites.find((item) => item.id === button.dataset.id);
@@ -1031,8 +1074,13 @@ savedList.addEventListener("click", (event) => {
     showStorageMessage("");
     window.location.hash = "builder";
     nameInput.focus();
-  } else if (button.dataset.action === "delete" &&
-      window.confirm(`Delete ${satellite.name}?`)) {
+  } else if (button.dataset.action === "delete") {
+    const confirmed = await confirmAction(
+      `Delete ${satellite.name}?`,
+      `This permanently removes the saved design ${satellite.name} from My Satellites and the Orbital Dashboard. Existing deployed campaign copies stay in your fleet.`,
+      "Delete satellite"
+    );
+    if (!confirmed) return;
     const result = deleteSatellite(browserStorage, satellite.id);
     if (!result.ok) {
       showStorageMessage(result.reason, true);
@@ -1042,6 +1090,7 @@ savedList.addEventListener("click", (event) => {
     if (editingId === satellite.id) showSatelliteInBuilder();
     renderSavedSatellites();
     showStorageMessage(`${satellite.name} deleted.`);
+    document.querySelector("#saved-heading").focus();
   }
 });
 

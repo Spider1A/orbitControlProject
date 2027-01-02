@@ -210,7 +210,7 @@
       </section>
 
       <section id="saved-satellites" aria-labelledby="saved-heading">
-        <h2 id="saved-heading">My Satellites</h2>
+        <h2 id="saved-heading" tabindex="-1">My Satellites</h2>
         <p id="saved-empty-message">No saved satellites yet. Build one to get started.</p>
         <div id="satellite-list"></div>
       </section>
@@ -388,6 +388,17 @@
         </div>
       </section>
     </main>
+    <dialog id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-details">
+      <div class="confirmation-content">
+        <span class="confirmation-icon" aria-hidden="true">!</span>
+        <h2 id="confirmation-title"></h2>
+        <p id="confirmation-details"></p>
+        <div class="confirmation-actions">
+          <button id="confirmation-cancel" type="button">Cancel</button>
+          <button id="confirmation-confirm" type="button">Confirm</button>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="ui.js"></script>
   </body>
 </html>

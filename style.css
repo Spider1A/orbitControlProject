@@ -1719,6 +1719,68 @@ button:disabled {
 
 .how-rule-list strong { color: var(--text); }
 
+/* Styled confirmation dialog for saved designs and campaign progress. */
+#confirmation-dialog {
+  width: min(92vw, 480px);
+  max-height: min(88vh, 640px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--cyan);
+  border-radius: 0.9rem;
+  background: linear-gradient(145deg, #17314c, #0b1c30 72%);
+  color: var(--text);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 55%), 0 0 24px rgb(102 228 242 / 18%);
+}
+
+#confirmation-dialog::backdrop {
+  background: rgb(2 9 20 / 78%);
+  backdrop-filter: blur(3px);
+}
+
+.confirmation-content { padding: clamp(1rem, 4vw, 1.5rem); }
+
+.confirmation-icon {
+  display: grid;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  margin-bottom: 0.9rem;
+  border: 1px solid #ffb28e;
+  border-radius: 50%;
+  background: #593447;
+  color: #fff;
+  font-weight: 800;
+}
+
+#confirmation-title,
+#confirmation-details { overflow-wrap: anywhere; }
+#confirmation-title { margin-bottom: 0.75rem; }
+#confirmation-details { line-height: 1.55; }
+
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.5rem;
+}
+
+.confirmation-actions button {
+  min-width: 8rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: #10243a;
+  color: var(--text);
+}
+
+#confirmation-confirm {
+  border-color: #ff9a9a;
+  background: #713e51;
+}
+
+.confirmation-actions button:hover { filter: brightness(1.15); }
+
 /* Smaller desktops and tablets */
 @media (max-width: 1200px) {
   #builder {
@@ -1836,6 +1898,10 @@ button:disabled {
   .satellite-orbit {
     width: min(var(--orbit-size, 59%), 390px);
   }
+}
+
+@media (max-width: 480px) {
+  .confirmation-actions button { flex: 1 1 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
